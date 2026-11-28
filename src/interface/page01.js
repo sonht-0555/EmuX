@@ -88,6 +88,19 @@ function groupCbzVersions(files) {
         return { latest: files[files.length - 1], files };
     });
 }
+// ===== groupGameFolders =====
+// Game đặt tên kiểu G1"abc.gba, G1"acd.gbc được gom vào một dòng G01_Games; nhóm giữ vị trí của game thêm vào đầu tiên.
+const GAME_GROUP = /^G(\d+)"(.+)$/i;
+function groupGameFolders(files) {
+    const groups = new Map();
+    for (const file of files) {
+        const match = GAME_GROUP.exec(file);
+        const key = match ? 'group:' + Number(match[1]) : 'file:' + file;
+        if (!groups.has(key)) groups.set(key, {number: match ? Number(match[1]) : null, files: []});
+        groups.get(key).files.push(file);
+    }
+    return [...groups.values()];
+}
 // ===== listGame =====
 async function listGame() {
     const isCbzMode = libraryMode === 'cbz';
@@ -117,15 +130,17 @@ async function listGame() {
         while (list.children.length > (isCbzMode ? 0 : 1)) list.removeChild(list.lastChild);
 
         const escape = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const renderRom = (item, reveal = null, version = null) => {
+        const renderRom = (item, reveal = null, version = null, member = null) => {
             const isLocal = typeof item === 'string', path = isLocal ? item : item.path;
             const fileExtension = supportedExtensions.find(extension => path.toLowerCase().endsWith(extension.toLowerCase())) || ('.' + path.split('.').pop().toLowerCase());
             const fileName = path.split('/').pop();
             const displayName = fileName.toLowerCase().endsWith(fileExtension.toLowerCase()) ? fileName.slice(0, -fileExtension.length) : (fileName.lastIndexOf('.') > 0 ? fileName.substring(0, fileName.lastIndexOf('.')) : fileName);
             const coreConfiguration = window.CORE_CONFIG?.find(config => config.ext?.split(',').map(ext => ext.trim()).includes(fileExtension));
             const gameTag = isLocal ? (local('tags_' + path) || coreConfiguration?.tag || fileExtension.slice(1)).slice(0, 4) : path.split('/')[0].slice(0, 4);
-            const attrs = reveal ? ` data-reveal="${reveal}"` : version ? ` data-version="${version}" hidden` : '';
-            return `<rom data-${isLocal ? 'full' : 'url'}="${escape(isLocal ? path : rawContentBase + encodeURIComponent(path))}"${attrs}><name>${escape(displayName)}</name><tag>_${escape(gameTag)}</tag><dot></dot></rom>`;
+            const attrs = reveal ? ` data-reveal="${reveal}"` : version ? ` data-version="${version}" hidden` : member ? ` data-member="${member}" data-base="${escape(displayName)}" hidden` : '';
+            // game trong nhóm (G1"abc.gba) chỉ hiện "abc"; data-base giữ tên thật cho màn chi tiết
+            const shownName = member ? displayName.replace(GAME_GROUP, '$2') : displayName;
+            return `<rom data-${isLocal ? 'full' : 'url'}="${escape(isLocal ? path : rawContentBase + encodeURIComponent(path))}"${attrs}><name>${escape(shownName)}</name><tag>_${escape(gameTag)}</tag><dot></dot></rom>`;
         };
         const rows = isCbzMode && !query ? groupCbzVersions(items).map((group, index) => {
             if (group.files.length === 1) return renderRom(group.latest);
@@ -133,6 +148,12 @@ async function listGame() {
             // list is rotated 180deg: the latest stays at the bottom, older versions read ascending above it.
             return renderRom(group.latest, id)
                 + group.files.filter(file => file !== group.latest).reverse().map(file => renderRom(file, null, id)).join('');
+        }).join('') : !isCbzMode && !query ? groupGameFolders(items).map(group => {
+            if (group.number === null) return renderRom(group.files[0]);
+            const id = `game-group-${group.number}`;
+            // bấm dòng nhóm thì dòng nhóm biến mất và các game trong nhóm hiện ra đúng chỗ đó
+            return `<rom data-group="${id}"><name>G${String(group.number).padStart(2, '0')}</name><tag>_Games</tag></rom>`
+                + group.files.map(file => renderRom(file, null, null, id)).join('');
         }).join('') : items.map(item => renderRom(item)).join('');
         const html = (isCbzMode ? `<rom data-action="download-manga"><name>MoeCuu</name><tag>_link</tag></rom>` : `<rom data-link="./src/utils/wsg/klotski.html"><name>Klotski</name><tag>_game</tag></rom><rom data-link="./src/utils/wsg/shikaku.html"><name>Shikaku</name><tag>_game</tag></rom>`) + rows;
 
@@ -140,7 +161,13 @@ async function listGame() {
 
         Array.from(list.children).slice(isCbzMode ? 0 : 1).forEach(romElement => {
             const link = romElement.getAttribute('data-link'), fullName = romElement.getAttribute('data-full'), url = romElement.getAttribute('data-url'), displayName = romElement.querySelector('name').textContent;
-            if (romElement.getAttribute('data-action') === 'download-manga') {
+            const group = romElement.getAttribute('data-group');
+            if (group) {
+                romElement.onclick = () => {
+                    list.querySelectorAll(`rom[data-member="${group}"]`).forEach(row => row.hidden = false);
+                    romElement.hidden = true;
+                };
+            } else if (romElement.getAttribute('data-action') === 'download-manga') {
                 romElement.onclick = downloadMangaLink;
             } else if (link) {
                 romElement.onclick = () => window.location.href = link;
@@ -154,7 +181,7 @@ async function listGame() {
                         romElement.removeAttribute('data-reveal');
                         return;
                     }
-                    showFileGroups(displayName); view('details');
+                    showFileGroups(romElement.getAttribute('data-base') || displayName); view('details');
                 };
             } else romElement.onclick = async () => {
                 const pathParts = decodeURIComponent(url).split('/');
@@ -261,6 +288,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const audioMode = (local('core_audio') || 'sync');
         optionStyle('opti', audioMode.endsWith('_mute') ? 'mute' : audioMode, 'audio');
     }, 2000);
+    // gameBack: vào lại game ngay, không chờ 2 giây dựng màn chính (chạy sau các handler DOMContentLoaded khác)
+    setTimeout(resumeGameBack, 0);
     romInput.onchange = event => inputGame(event);
     logo.onpointerdown = () => click(() => view(libraryMode),
         () => {

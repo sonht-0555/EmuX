@@ -1,6 +1,6 @@
-let revision = 'EmuX_9.78';
+let revision = 'EmuX_9.80';
 // git add . && git commit --amend --no-edit && git push -f && clear
-// git reset --hard 5fc906e && git push -f && clear
+// git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
 var urlsToCache = [
     './',

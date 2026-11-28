@@ -61,7 +61,13 @@ document.addEventListener("DOMContentLoaded", () => {
     joy.onpointerdown = () => joy.style.opacity = "1";
     log.onpointerdown = () => log.style.opacity = log.style.opacity == "1" ? "0" : "1";
     invis.onpointermove = () => {if (isConfig.id === 'pico8') return; page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();};
-    page00.onpointerdown = () => click(null, async () => {await resumeGame(); await delay(100); page00.hidden = true;});
+    // màn pause: chạm 2 lần để chơi tiếp, giữ 1 giây để gameBack (khởi động lại sạch rồi vào lại game, main.js)
+    page00.onpointerdown = () => {
+        click(null, async () => {await resumeGame(); await delay(100); page00.hidden = true;});
+        clearTimeout(page00.holdTimer);
+        page00.holdTimer = setTimeout(gameBack, 1000);
+    };
+    page00.onpointerup = page00.onpointercancel = page00.onpointerleave = () => clearTimeout(page00.holdTimer);
     menu.onpointerdown = () => click(transGame, toggleTurbo, rebootGame);
     cheats.onpointerdown = () => click(null, setMute, async () => {
         const raw = prompt('Add cheat code', String(local(`cht_${gameName}`) || ''));

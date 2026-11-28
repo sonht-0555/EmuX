@@ -131,3 +131,11 @@ jobs:
           folder: cores
           token: ${{ secrets.GITHUB_TOKEN }}
           clean: false
+
+      # EmuX tải core qua jsDelivr (src/core/loader.js), CDN này giữ bản cũ của nhánh tới 12 giờ: xoá cache để có core mới ngay
+      - name: Purge jsDelivr cache
+        run: |
+          for file in cores/*.zip; do
+            name=$(basename "$file")
+            curl -s -o /dev/null -w "%{http_code} $name\n" "https://purge.jsdelivr.net/gh/${{ github.repository }}@lated/$name" || true
+          done

@@ -1,6 +1,7 @@
 // ===== Audio System =====
 const audio_batch_cb = (pointer, frames) => writeAudio(pointer, frames), audio_cb = () => { };
 var audioContext, audioWorkletNode, audioGainNode, totalSamplesSent = 0, audioStartTime = 0, gameFps = 60, lastRafTime = 0, acc = 0, sDrift = 1, lastLogTime = 0, sabL, sabR, sabIndices, sabViewLeft, sabViewRight, sabViewIndices, wasmOutL = 0, wasmOutR = 0, sabBufSize = 0, sabMask = 0, activeSession = null, audioBurstLimit = 10000, audioMaxWrite = 4000, audioTargetLimit = 3000, skip_frame = 0, time = 0, drift = 1.0, backlog = 0, runs = 1, audioOptimizerContext, keepAliveAudio;
+const workletCode = `class P extends AudioWorkletProcessor{constructor(o){super();const{sabL,sabR,sabIndices,bufSize}=o.processorOptions;this.L=new Float32Array(sabL);this.R=new Float32Array(sabR);this.I=new Uint32Array(sabIndices);this.S=bufSize;this.M=bufSize-1}process(_,o){const u=o[0],l=u[0],r=u[1],n=l.length,w=Atomics.load(this.I,0),k=Atomics.exchange(this.I,2,0);let i=Atomics.load(this.I,1);if(k&&((w-i+this.S)&this.M)>k-1){i=(w-k+1+this.S)&this.M;Atomics.store(this.I,1,i)}if(((w-i+this.S)&this.M)<n){l.fill(0);if(r)r.fill(0);return true}const s=this.S-i;if(n<=s){l.set(this.L.subarray(i,i+n));if(r)r.set(this.R.subarray(i,i+n))}else{l.set(this.L.subarray(i,i+s));l.set(this.L.subarray(0,n-s),s);if(r){r.set(this.R.subarray(i,i+s));r.set(this.R.subarray(0,n-s),s)}}Atomics.store(this.I,1,(i+n)&this.M);return true}}registerProcessor('p',P)`;
 // ===== initAudio =====
 async function initAudio(avInfoPointer) {
     const p = Number(avInfoPointer);
@@ -11,30 +12,156 @@ async function initAudio(avInfoPointer) {
     audioTargetLimit = (48000 / gameFps) * 4.0;
     // console.log(`${gameFps.toFixed(2)} | ${audioBurstLimit.toFixed(0)} | ${audioMaxWrite.toFixed(0)} | ${audioTargetLimit.toFixed(0)}`);
     if (audioContext) return audioContext.resume();
+    applyAudioSessionType();
     audioContext = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 48000});
-    const code = `class P extends AudioWorkletProcessor{constructor(o){super();const{sabL,sabR,sabIndices,bufSize}=o.processorOptions;this.L=new Float32Array(sabL);this.R=new Float32Array(sabR);this.I=new Uint32Array(sabIndices);this.S=bufSize;this.M=bufSize-1}process(_,o){const u=o[0],l=u[0],r=u[1],n=l.length,w=Atomics.load(this.I,0),i=Atomics.load(this.I,1);if(((w-i+this.S)&this.M)<n){l.fill(0);if(r)r.fill(0);return true}const s=this.S-i;if(n<=s){l.set(this.L.subarray(i,i+n));if(r)r.set(this.R.subarray(i,i+n))}else{l.set(this.L.subarray(i,i+s));l.set(this.L.subarray(0,n-s),s);if(r){r.set(this.R.subarray(i,i+s));r.set(this.R.subarray(0,n-s),s)}}Atomics.store(this.I,1,(i+n)&this.M);return true}}registerProcessor('p',P)`;
-    const blob = new Blob([code], {type: 'application/javascript'});
-    await audioContext.audioWorklet.addModule(URL.createObjectURL(blob));
+    const context = audioContext;
     sabBufSize = 16384;
     sabMask = sabBufSize - 1;
     sabL = new SharedArrayBuffer(sabBufSize * 4);
     sabR = new SharedArrayBuffer(sabBufSize * 4);
-    sabIndices = new SharedArrayBuffer(8);
+    sabIndices = new SharedArrayBuffer(12);
     sabViewLeft = new Float32Array(sabL);
     sabViewRight = new Float32Array(sabR);
     sabViewIndices = new Uint32Array(sabIndices);
-    audioWorkletNode = new AudioWorkletNode(audioContext, 'p', {processorOptions: {sabL, sabR, sabIndices, bufSize: sabBufSize}});
-    audioGainNode = audioContext.createGain();
-    audioGainNode.gain.value = 1;
     wasmOutL = Module._emux_audio_get_buffer_l();
     wasmOutR = Module._emux_audio_get_buffer_r();
     Module._emux_audio_set_core_rate(coreRate);
     if (Module._emux_audio_reset) Module._emux_audio_reset();
-    audioWorkletNode.connect(audioGainNode).connect(audioContext.destination);
+    await connectAudio(context);
     audioStartTime = audioContext.currentTime;
     totalSamplesSent = 0;
-    if (local('core_audio') === 'sync') {initAudioOptimizer(audioContext);}
+    // sync: dùng navigator.audioSession.type = 'playback' (iOS 17+) thay mẹo keepAliveAudio + syncGame (thử resume liên tục
+    // trong lúc iOS đang ngắt tiếng có thể làm hỏng đường ra loa dùng chung của WebKit); chỉ dùng mẹo cũ khi không có API này
+    if (local('core_audio') === 'sync' && !navigator.audioSession) {initAudioOptimizer(audioContext);}
 }
+// ===== connectAudio =====
+// Nạp worklet và nối worklet -> gain -> loa cho một AudioContext; ring buffer (SAB) dùng chung nên dựng lại không mất tiếng đang chờ.
+async function connectAudio(context) {
+    await context.audioWorklet.addModule(URL.createObjectURL(new Blob([workletCode], {type: 'application/javascript'})));
+    const node = new AudioWorkletNode(context, 'p', {processorOptions: {sabL, sabR, sabIndices, bufSize: sabBufSize}});
+    const gain = context.createGain();
+    gain.gain.value = 1;
+    node.connect(gain).connect(context.destination);
+    audioWorkletNode?.disconnect();
+    audioWorkletNode = node; audioGainNode = gain;
+}
+// ===== checkAudio =====
+// iOS tắt màn hình lâu có thể làm AudioContext chết hẳn: kẹt ở 'interrupted'/'suspended', hoặc báo 'running' mà đồng hồ
+// đứng yên. Khi mở lại: thử resume, nếu đồng hồ vẫn không chạy thì bỏ context cũ, dựng context mới. Context mới tạo ngoài
+// thao tác chạm sẽ ở 'suspended', lần bấm nút kế tiếp (gamepad.js gọi resume) sẽ bật tiếng lại.
+let audioChecking = false;
+async function checkAudio() {
+    if (!audioContext || !audioWorkletNode || audioChecking || document.hidden) return;
+    audioChecking = true;
+    try {
+        if (audioContext.state !== 'running') await audioContext.resume().catch(() => { });
+        const before = audioContext.currentTime;
+        await delay(500);
+        if (audioContext.state === 'running' && audioContext.currentTime > before) return;
+        const oldContext = audioContext;
+        audioContext = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 48000});
+        await connectAudio(audioContext);
+        audioStartTime = audioContext.currentTime;
+        oldContext.close().catch(() => { });
+        if (audioOptimizerContext) {
+            keepAliveAudio?.pause(); audioOptimizerContext = keepAliveAudio = null;
+            initAudioOptimizer(audioContext);
+        }
+        audioContext.resume().catch(() => { });
+    } finally {
+        audioChecking = false;
+    }
+}
+// ===== audioSession =====
+// sync: 'playback' (giữ tiếng, dừng nhạc app khác, nút im lặng không tắt); còn lại: 'ambient' (trộn với nhạc app khác).
+// Đang pause (màn "double tap to resume") thì 'ambient' để iOS gỡ bảng phát nhạc trên màn hình khoá (xem audioPauseSession).
+function applyAudioSessionType() {
+    try { if (navigator.audioSession) navigator.audioSession.type = local('core_audio') === 'sync' && isRunning ? 'playback' : 'ambient'; } catch (error) { }
+    setupMediaSession();
+}
+// ===== audioPauseSession =====
+// Thử ẩn bảng phát nhạc khi pause: tạm dừng tiếng và hạ kiểu phiên xuống 'ambient' (bảng chỉ hiện với 'playback').
+function audioPauseSession() {
+    if (!audioContext) return;
+    audioContext.suspend().catch(() => { });
+    try { if (navigator.audioSession && local('core_audio') === 'sync') navigator.audioSession.type = 'ambient'; } catch (error) { }
+}
+// ===== audioResumeSession =====
+// Chạm 2 lần để chơi tiếp (đang trong thao tác chạm): sync thì đặt lại 'playback' và dựng context mới ngay trong lần chạm,
+// như cycleAudioSession, để phiên được dựng sạch, không hồi lại phiên cũ; còn lại chỉ resume.
+function audioResumeSession() {
+    if (!audioContext) return;
+    if (local('core_audio') !== 'sync' || !navigator.audioSession || !audioWorkletNode) return audioContext.resume().catch(() => { });
+    try { navigator.audioSession.type = 'auto'; } catch (error) { }
+    const oldContext = audioContext;
+    audioWorkletNode.disconnect();
+    audioWorkletNode = null;
+    oldContext.close().catch(() => { });
+    try { navigator.audioSession.type = 'playback'; } catch (error) { }
+    audioContext = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 48000});
+    audioContext.resume().catch(() => { });
+    audioStartTime = audioContext.currentTime;
+    connectAudio(audioContext).catch(() => { });
+}
+// ===== setupMediaSession =====
+// Kiểu 'playback' làm iOS hiện bảng phát nhạc trên màn hình khoá (như Spotify) và không ẩn được; cho nó hiện tên game + icon
+// EmuX, nút play/pause trên màn hình khoá gọi tiếp tục/tạm dừng game (main.js cập nhật playbackState).
+function setupMediaSession() {
+    if (!('mediaSession' in navigator) || !gameName) return;
+    try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: gameName.replace(/\.[^.]+$/, ''),
+            artist: 'EmuX',
+            artwork: [{src: './src/assets/img/icon.png', sizes: '576x576', type: 'image/png'}]
+        });
+        navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
+        updateMediaPosition();
+        navigator.mediaSession.setActionHandler('play', async () => {await resumeGame(); page00.hidden = true;});
+        navigator.mediaSession.setActionHandler('pause', () => {page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();});
+    } catch (error) { }
+}
+// ===== updateMediaPosition =====
+// Thanh thời gian trên bảng màn hình khoá: chỉ để có số ở hai đầu thay cho "...", không cần đúng. Đặt vị trí ở cuối
+// (position = duration) để thanh đứng yên, không chạy hay đếm ngược.
+function updateMediaPosition() {
+    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+    try { navigator.mediaSession.setPositionState({duration: 600, playbackRate: 1, position: 600}); } catch (error) { }
+}
+// ===== cycleAudioSession =====
+// Sau khi khoá máy/ẩn app lâu, WebKit có thể giữ cờ "phiên đang hoạt động" đã cũ nên không xin iOS kích hoạt lại phiên
+// (tiếng mất hoặc trễ). Chờ 0,5 giây cho iOS xong việc, đảo kiểu phiên sang 'auto', đóng context cũ, đặt lại kiểu phiên rồi tạo
+// context mới. Context tạo ngoài thao tác chạm ở 'suspended', lần bấm nút kế tiếp (gamepad.js gọi resume) bật tiếng.
+let audioHiddenAt = 0;
+async function cycleAudioSession() {
+    if (!audioContext || !audioWorkletNode || audioChecking) return;
+    audioChecking = true;
+    try {
+        await delay(500);
+        if (document.hidden) return;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (error) { }
+        const oldContext = audioContext;
+        audioWorkletNode.disconnect();
+        audioWorkletNode = null;
+        await oldContext.close().catch(() => { });
+        applyAudioSessionType();
+        audioContext = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 48000});
+        await connectAudio(audioContext);
+        audioStartTime = audioContext.currentTime;
+        audioContext.resume().catch(() => { });
+    } finally {
+        audioChecking = false;
+    }
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { setupMediaSession(); return audioHiddenAt = performance.now(); }
+    // ẩn lâu > 10s; iOS có thể đóng băng trang trước khi kịp báo 'hidden', nên xét cả khung hình cuối của vòng lặp game
+    const now = performance.now();
+    if ((audioHiddenAt && now - audioHiddenAt > 10000) || (lastRafTime && now - lastRafTime > 10000)) cycleAudioSession();
+    else checkAudio();
+    audioHiddenAt = 0;
+});
+window.addEventListener('pageshow', checkAudio);
+document.addEventListener('pointerdown', () => audioContext && audioContext.state !== 'running' && checkAudio(), true);
 // ===== writeAudio =====
 function writeAudio(pointer, frames) {
     if (!audioWorkletNode || !isRunning || !Module._emux_audio_process) return frames;
@@ -71,10 +198,13 @@ window.getAudioSync = () => {
     const now = performance.now();
     const delta = now - lastRafTime; lastRafTime = now;
     if (skip_frame > 0) skip_frame--;
-    if (audioContext && audioContext.state === 'running' && gameFps && delta > 0 && delta < 100 && skip_frame === 0) {
-        backlog = totalSamplesSent - (audioContext.currentTime - audioStartTime) * audioContext.sampleRate;
-        if (window._turbo > 1.0 || Math.abs(backlog) > audioBurstLimit) {
-            audioStartTime = audioContext.currentTime - (totalSamplesSent - audioTargetLimit) / audioContext.sampleRate;
+    if (audioContext && audioContext.state === 'running' && sabViewIndices && gameFps && delta > 0 && delta < 100 && skip_frame === 0) {
+        // Đo độ trễ bằng lượng tiếng thật đang chờ trong ring buffer, không suy từ đồng hồ: sau khi iOS ngủ/ngắt tiếng,
+        // đồng hồ AudioContext lệch với số mẫu đã phát nên ring có thể đầy (~0.34s) mà vẫn tưởng là đủ -> tiếng chậm hơn hình.
+        backlog = (Atomics.load(sabViewIndices, 0) - Atomics.load(sabViewIndices, 1) + sabBufSize) & sabMask;
+        if (window._turbo > 1.0 || backlog > audioBurstLimit) {
+            // nhờ worklet bỏ phần tiếng cũ, chỉ giữ lại audioTargetLimit mẫu mới nhất (ô 2 của sabIndices)
+            Atomics.store(sabViewIndices, 2, Math.round(audioTargetLimit) + 1);
             backlog = audioTargetLimit;
         }
         drift = 1.0 + (audioTargetLimit - backlog) / 200000;

@@ -79,6 +79,29 @@ async function saveState(slot = 1) {
     }
     Module._free(statePointer);
 }
+// ===== gameBack =====
+// Khởi động lại sạch như kill app (làm mới cả phiên âm thanh iOS) rồi vào lại đúng game: lưu trạng thái, nhớ tên game trong
+// sessionStorage, tải lại trang; page01.js gọi resumeGameBack để mở lại game. Đang gán vào chạm 3 lần ở màn pause (page02.js).
+async function gameBack() {
+    if (!gameName || isConfig?.id === 'pico8' || isConfig?.id === 'cbz') return;
+    await saveState();
+    window.gameLoop?.(false);
+    sessionStorage.setItem('emux_resume', gameName);
+    location.reload();
+}
+// ===== resumeGameBack =====
+// Sau gameBack: loadGame tự tải bản lưu rồi chạy tiếp luôn; tiếng bật ở lần bấm nút đầu tiên (gamepad.js gọi resume).
+// Màn chính bị ẩn từ đầu bằng thuộc tính gameback trên <html> (index.html), bỏ đi khi game đã vào.
+async function resumeGameBack() {
+    const name = sessionStorage.getItem('emux_resume');
+    if (!name) return;
+    sessionStorage.removeItem('emux_resume');
+    try {
+        await loadGame(name);
+    } finally {
+        document.documentElement.removeAttribute('gameback');
+    }
+}
 // ===== loadState =====
 async function loadState(slot = 1) {
     if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
@@ -119,8 +142,9 @@ async function timer(isStart) {
 // ===== resumeGame =====
 async function resumeGame() {
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
-    if (audioContext.state !== 'running') audioContext.resume();
+    audioResumeSession();
     window.gameLoop?.(true);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     timer(true); message("#resume_");
 }
 // ===== pauseGame =====
@@ -128,6 +152,8 @@ async function pauseGame() {
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
     saveState();
     window.gameLoop?.(false);
+    audioPauseSession();
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     timer(false); message("#pause_");
 }
 // ===== transGame =====

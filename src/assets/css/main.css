@@ -610,6 +610,13 @@
   .cbz-open page02 {
     padding-top: env(safe-area-inset-top) !important;
   }
+  /* gameBack: khởi động lại để vào thẳng game, không hiện màn chính, chỉ nền đen tới khi màn tải game hiện */
+  [gameback] body {
+    background: var(--profile-black);
+  }
+  [gameback] page01 {
+    display: none !important;
+  }
   /* wful: hiệu ứng CRT do shader vẽ (video/wful.js), bỏ lớp lưới SVG phủ ngoài */
   .wful screen::after {
     display: none;

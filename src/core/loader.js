@@ -27,7 +27,35 @@ function env_cb(command, data) {
     return command === 10;
 }
 // ===== CORE_CONFIG =====
-const getCoreUrl = (name) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${local('core_repo') || 'stable'}/${name}`;
+// Core tải qua CDN jsDelivr (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly); jsDelivr lỗi thì tải lại từ
+// GitHub raw. Workflow build core xoá cache jsDelivr sau mỗi lần build để có bản mới ngay.
+const coreBranch = () => local('core_repo') || 'stable';
+const getCoreUrl = (name) => `https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${coreBranch()}/${name}`;
+const getCoreFallbackUrl = (name) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${coreBranch()}/${name}`;
+// ===== fetchCore =====
+async function fetchCore(url) {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const total = Number(response.headers.get('content-length')) || 0;
+    if (!response.body) return response.arrayBuffer();
+    const reader = response.body.getReader(), chunks = [], megabytes = bytes => Math.round(bytes / 1048576), start = performance.now();
+    let loaded = 0, shown = false;
+    while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        // chỉ hiện khi tải quá 0,3 giây: core có sẵn trong cache lấy ra gần như tức thì nên không bao giờ hiện
+        if (!shown && performance.now() - start < 300) continue;
+        shown = true;
+        message0.textContent = ` Loading core...|${megabytes(loaded)}${total ? '.' + megabytes(total) : ''}|`;
+    }
+    if (shown) message0.textContent = '';
+    const data = new Uint8Array(loaded);
+    let offset = 0;
+    for (const chunk of chunks) {data.set(chunk, offset); offset += chunk.length;}
+    return data.buffer;
+}
 window.CORE_CONFIG = [
     {tag: 'nes', ext: '.nes,.fds,.unif', script: 'nes.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'neop', ext: '.ngp,.ngc', script: 'ngp.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
@@ -41,7 +69,7 @@ window.CORE_CONFIG = [
     {tag: 'fneo', ext: '.zip', id: 'fbneo', isMame: true, isFbneo: true, script: 'fbneo.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
     {tag: 'mame', ext: '.zip', id: 'mame', isMame: true, isFbneo: true, script: 'mame.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
     {tag: 'nds', ext: '.nds', isNDS: true, script: 'nds2021.zip', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/bios7.bin', './src/utils/bios/bios9.bin', './src/utils/bios/firmware.bin'], vars: {melonds_touch_mode: 'Touch'}},
-    {tag: 'ps1', ext: '.bin,.iso,.img,.pbp,.chd,.cue', script: 'ps1.zip', fullpath: true, btns: {'btn-1': ['O', 8], 'btn-2': ['A', 9], 'btn-3': ['X', 0], 'btn-4': ['B', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/scph5501.bin']},
+    {tag: 'ps1', ext: '.bin,.iso,.img,.pbp,.chd,.cue', script: 'ps1.zip', fullpath: true, vars: {'pcsx_rearmed_psxclock': '80'}, btns: {'btn-1': ['O', 8], 'btn-2': ['A', 9], 'btn-3': ['X', 0], 'btn-4': ['B', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/scph5501.bin']},
     {tag: 'mini', ext: '.min', script: 'pokemini.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bc.', 1], 'btn-r': [' br.', 2], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
     {tag: 'lynx', ext: '.lnx', script: 'lynx.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/lynxboot.img']},
     {tag: 'pico', ext: '.p8.png,.p8,.png', id: 'pico8', script: './src/core/pico8.js', btns: {'btn-1': ['O', 8], 'btn-3': ['X', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
@@ -60,9 +88,11 @@ async function initCore(romFile) {
     if (config.id === 'pico8') return pico8(config, finalRomName, rawData);
     if (config.id === 'cbz') return cbz(config, finalRomName, rawData);
     rawData = null;
-    const coreFetch = fetch(getCoreUrl(config.script)).then(response => response.ok ? response.arrayBuffer() : null);
+    const coreFetch = fetchCore(getCoreUrl(config.script)).catch(() => null)
+        .then(buffer => buffer || fetchCore(getCoreFallbackUrl(config.script)).catch(() => null));
     const biosFetches = config.bios ? config.bios.map(url => fetch(url).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null)) : [];
     // Step 2: Setup State
+    // PS1: vars đặt CPU giả lập 80% thay vì auto (~57%) để đỡ game tự chậm khi nhiều AI
     activeVars = config.vars || {};
     updateButtons(config.btns);
     const isMame = config.isMame, isFbneo = config.isFbneo, isNDS = config.isNDS;

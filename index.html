@@ -8,6 +8,8 @@
     <link rel="icon" href="./src/assets/img/icon.png" type="image/png" />
     <link rel="stylesheet" type="text/css" href="./src/assets/css/main.css" />
     <link rel="manifest" href="/manifest.json" />
+    <!-- gameBack (main.js): đang khởi động lại để vào thẳng game thì ẩn màn chính ngay từ đầu, chỉ để nền đen -->
+    <script>if (sessionStorage.getItem('emux_resume')) document.documentElement.setAttribute('gameback', '');</script>
   </head>
   <body hide>
     <page00 hidden>
