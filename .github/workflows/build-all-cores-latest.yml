@@ -34,6 +34,8 @@ jobs:
           - {id: a26,      repo: stella2014,        make: "-f Makefile"}
           - {id: wswan,    repo: mednafen_wswan,    make: "-f Makefile"}
           - {id: lynx,     repo: handy,             make: "-f Makefile"}
+          # NEED_BPP=16: Beetle VB mặc định xuất 32-bit, EmuX đọc hình 16-bit (RGB565) như các core khác
+          - {id: vb,       repo: mednafen_vb,       make: "-f Makefile NEED_BPP=16"}
           - {id: nds,      repo: melonds,           make: ""}
           - {id: mame,     repo: mame2003_plus,     make: ""}
           - {id: pokemini, repo: pokemini,          make: "", glue: "retro_pokemini.c", zlib: 1}
@@ -131,11 +133,3 @@ jobs:
           folder: cores
           token: ${{ secrets.GITHUB_TOKEN }}
           clean: false
-
-      # EmuX tải core qua jsDelivr (src/core/loader.js), CDN này giữ bản cũ của nhánh tới 12 giờ: xoá cache để có core mới ngay
-      - name: Purge jsDelivr cache
-        run: |
-          for file in cores/*.zip; do
-            name=$(basename "$file")
-            curl -s -o /dev/null -w "%{http_code} $name\n" "https://purge.jsdelivr.net/gh/${{ github.repository }}@lated/$name" || true
-          done

@@ -27,10 +27,15 @@ function env_cb(command, data) {
     return command === 10;
 }
 // ===== CORE_CONFIG =====
-// Core tải qua CDN jsDelivr (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly); jsDelivr lỗi thì tải lại từ
-// GitHub raw. Workflow build core xoá cache jsDelivr sau mỗi lần build để có bản mới ngay.
+// Core tải qua CDN jsDelivr (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly), theo mã commit của nhánh
+// (@<sha>, nội dung không bao giờ đổi) chứ không theo tên nhánh: jsDelivr theo tên nhánh có thể trả bản cũ tới 12 giờ sau
+// khi build. Mỗi nhánh hỏi GitHub API một lần mỗi phiên; API lỗi (mất mạng, hết 60 lượt/giờ) thì dùng tên nhánh.
+// jsDelivr lỗi thì tải lại từ GitHub raw.
 const coreBranch = () => local('core_repo') || 'stable';
-const getCoreUrl = (name) => `https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${coreBranch()}/${name}`;
+const coreRefs = {};
+const coreRef = (branch = coreBranch()) => coreRefs[branch] || (coreRefs[branch] = fetch(`https://api.github.com/repos/sonht-0555/EmuX/commits/${branch}`, {headers: {Accept: 'application/vnd.github.sha'}})
+    .then(response => response.ok ? response.text() : branch).then(sha => /^[0-9a-f]{40}$/.test(sha.trim()) ? sha.trim() : branch).catch(() => branch));
+const getCoreUrl = async (name) => `https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${await coreRef()}/${name}`;
 const getCoreFallbackUrl = (name) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${coreBranch()}/${name}`;
 // ===== fetchCore =====
 async function fetchCore(url) {
@@ -65,6 +70,8 @@ window.CORE_CONFIG = [
     {tag: 'gene', ext: '.md,.gen,.smd,.sms,.gg', script: 'genesis.zip', btns: {'btn-1': ['A', 1], 'btn-3': ['B', 0], 'btn-4': ['C', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'a26', ext: '.a26', script: 'a26.zip', btns: {'btn-1': ['F', 0], 'btn-3': ['S', ''], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'swan', ext: '.ws,.wsc', script: 'wswan.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
+    // Virtual Boy (Beetle VB): mặc định hiện một hình đỏ đen; D-pad phải (L2/R2/L3/R3) chưa gán, X là bật/tắt báo pin yếu nên không gán
+    {tag: 'vb', ext: '.vb,.vboy', script: 'vb.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'snes', ext: '.smc,.sfc,.fig,.swc', script: 'snes.zip', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'fneo', ext: '.zip', id: 'fbneo', isMame: true, isFbneo: true, script: 'fbneo.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
     {tag: 'mame', ext: '.zip', id: 'mame', isMame: true, isFbneo: true, script: 'mame.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
@@ -88,7 +95,7 @@ async function initCore(romFile) {
     if (config.id === 'pico8') return pico8(config, finalRomName, rawData);
     if (config.id === 'cbz') return cbz(config, finalRomName, rawData);
     rawData = null;
-    const coreFetch = fetchCore(getCoreUrl(config.script)).catch(() => null)
+    const coreFetch = getCoreUrl(config.script).then(fetchCore).catch(() => null)
         .then(buffer => buffer || fetchCore(getCoreFallbackUrl(config.script)).catch(() => null));
     const biosFetches = config.bios ? config.bios.map(url => fetch(url).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null)) : [];
     // Step 2: Setup State

@@ -1,0 +1,121 @@
+name: Build Test Core (Latest EMSDK)
+# Build thử MỘT core (sửa matrix bên dưới) bằng EMSDK mới nhất, đẩy thêm file .zip vào nhánh lated
+# (clean: false nên không đụng các core khác). Matrix hiện để Virtual Boy làm mẫu.
+
+on:
+  #push:
+    #branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build-${{ matrix.core.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      EMSDK_VER: latest
+      OPT_FLAGS: "-O2 -ffast-math -flto -DNDEBUG -ffunction-sections -fdata-sections"
+      EXPORTED_METHODS: '["addFunction","FS","stringToUTF8","UTF8ToString","ccall","cwrap","getValue","setValue","HEAP8","HEAPU8","HEAP16","HEAPU16","HEAP32","HEAPU32","HEAPF32","HEAPF64"]'
+      EXPORTED_FUNCS: '["_retro_init","_retro_run","_retro_load_game","_retro_get_system_av_info","_retro_set_environment","_retro_set_video_refresh","_retro_set_audio_sample","_retro_set_audio_sample_batch","_retro_set_input_poll","_retro_set_input_state","_malloc","_free","_retro_serialize_size","_retro_serialize","_retro_unserialize","_retro_get_memory_data","_retro_get_memory_size","_retro_reset","_retro_cheat_set","_retro_cheat_reset","_emux_is_dirty","_emux_render16","_emux_render32","_emux_audio_reset","_emux_audio_process","_emux_audio_get_buffer_l","_emux_audio_get_buffer_r","_emux_audio_set_core_rate"]'
+    strategy:
+      fail-fast: false
+      matrix:
+        core:
+          # NEED_BPP=16: Beetle VB mặc định xuất 32-bit, EmuX đọc hình 16-bit (RGB565) như các core khác
+          - {id: vb,       repo: mednafen_vb,       make: "-f Makefile NEED_BPP=16"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: emux
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VER }}
+          actions-cache-folder: 'emsdk-cache'
+
+      - name: Cache Emscripten Ports
+        uses: actions/cache@v4
+        with:
+          path: ~/.emscripten_cache
+          key: emscripten-cache-${{ env.EMSDK_VER }}-${{ matrix.core.zlib }}
+
+      - name: Fetch
+        run: |
+          git clone --depth 1 https://github.com/libretro/libretro-super.git
+          ${{ matrix.core.fetch || format('cd libretro-super && ./libretro-fetch.sh {0}', matrix.core.repo) }}
+
+      - name: Pre-build Ports
+        run: ${{ matrix.core.zlib && 'embuilder build zlib' || 'true' }}
+
+      - name: Build
+        run: |
+          Z_FLAGS="${{ matrix.core.zlib && '-s USE_ZLIB=1 -DHAVE_ZLIB=1' || '' }}"
+
+          echo "::group::Build Core"
+          export CFLAGS="$OPT_FLAGS $Z_FLAGS"
+          export CXXFLAGS="$OPT_FLAGS $Z_FLAGS"
+          export LDFLAGS="$OPT_FLAGS -Wl,--gc-sections ${{ matrix.core.zlib && '-s USE_ZLIB=1' || '' }}"
+          export LTO="-flto" fPIC="" SHARED=""
+          CORE="$GITHUB_WORKSPACE/libretro-super/libretro-${{ matrix.core.repo }}"
+          cd $CORE
+          if [ -n "${{ matrix.core.subdir }}" ]; then cd ${{ matrix.core.subdir }}; fi
+          ${{ matrix.core.patch || 'true' }}
+          ${{ matrix.core.build || format('emmake make {0} platform=emscripten STATIC_LINKING=0 WANT_ZLIB=1 WANT_VFS=1 -j$(nproc)', matrix.core.make) }}
+          EMUX="$GITHUB_WORKSPACE/emux/.github/workflows/retro"
+          emcc -c $EMUX/retro_utils.c -o $GITHUB_WORKSPACE/retro_utils.o $OPT_FLAGS -flto
+          GLUE_NAME="${{ matrix.core.glue || 'retro_glue.c' }}"
+          emcc -c $EMUX/$GLUE_NAME -o $GITHUB_WORKSPACE/retro_glue.o $OPT_FLAGS -flto $Z_FLAGS
+          echo "::endgroup::"
+
+          echo "::group::Analyze Symbols"
+          find $CORE -name "*.o" -not -path "*/test*" -not -path "*/example*" > $GITHUB_WORKSPACE/objs.txt
+          cat $GITHUB_WORKSPACE/objs.txt | xargs emnm 2>/dev/null | grep " U " | awk '{print $NF}' | sort -u > $GITHUB_WORKSPACE/syms.txt
+          grep -hE "^(WEAK|W|EMSCRIPTEN_KEEPALIVE)" $EMUX/retro_utils.c $EMUX/$GLUE_NAME | cut -d'(' -f1 | awk '{print $NF}' | tr -d '*' | while read -r f; do
+            grep -qiE "^_?${f}$" $GITHUB_WORKSPACE/syms.txt && echo "[USED] $f"
+          done | sort -u
+          echo "::endgroup::"
+
+          echo "::group::Link WebAssembly"
+          em++ @$GITHUB_WORKSPACE/objs.txt $GITHUB_WORKSPACE/retro_glue.o $GITHUB_WORKSPACE/retro_utils.o $OPT_FLAGS -flto \
+            -s WASM=1 $Z_FLAGS -s ENVIRONMENT=web -s MALLOC=emmalloc \
+            -s ALLOW_MEMORY_GROWTH=1 -s WASM_BIGINT=1 --no-heap-copy -s ALLOW_TABLE_GROWTH=1 \
+            -s INITIAL_MEMORY=128mb -s STACK_SIZE=4mb -s FORCE_FILESYSTEM=1 \
+            -s EXPORTED_RUNTIME_METHODS="$EXPORTED_METHODS" \
+            -s EXPORTED_FUNCTIONS="$EXPORTED_FUNCS" \
+            -s ERROR_ON_UNDEFINED_SYMBOLS=0 -s ASSERTIONS=0 -s TEXTDECODER=2 -Wno-error=undefined \
+            -s GROWABLE_ARRAYBUFFERS=0 \
+            -s SUPPORT_LONGJMP=1 --strip-all --strip-debug \
+            -o ${{ matrix.core.id }}.js
+          zip -j ${{ matrix.core.id }}.zip ${{ matrix.core.id }}.js ${{ matrix.core.id }}.wasm
+          mv ${{ matrix.core.id }}.zip $GITHUB_WORKSPACE/
+          echo "::endgroup::"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.core.id }}-core
+          path: ${{ matrix.core.id }}.zip
+
+  deploy-static:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: cores
+          merge-multiple: true
+
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: lated
+          folder: cores
+          token: ${{ secrets.GITHUB_TOKEN }}
+          clean: false
