@@ -79,6 +79,7 @@ window.CORE_CONFIG = [
     {tag: 'ps1', ext: '.bin,.iso,.img,.pbp,.chd,.cue', script: 'ps1.zip', fullpath: true, vars: {'pcsx_rearmed_psxclock': '80'}, btns: {'btn-1': ['O', 8], 'btn-2': ['A', 9], 'btn-3': ['X', 0], 'btn-4': ['B', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/scph5501.bin']},
     {tag: 'mini', ext: '.min', script: 'pokemini.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bc.', 1], 'btn-r': [' br.', 2], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
     {tag: 'lynx', ext: '.lnx', script: 'lynx.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/lynxboot.img']},
+    {tag: 'j2me', ext: '.j2w', id: 'j2me', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'pico', ext: '.p8.png,.p8,.png', id: 'pico8', script: './src/core/pico8.js', btns: {'btn-1': ['O', 8], 'btn-3': ['X', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
     {tag: 'cbz', ext: '.cbz', id: 'cbz', script: './src/core/cbz.js', btns: {'btn-1': ['O', ''], 'btn-3': ['X', ''], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', ''], 'btn-start': [' st.', '']}}
 ];
@@ -94,6 +95,8 @@ async function initCore(romFile) {
     // Pico8
     if (config.id === 'pico8') return pico8(config, finalRomName, rawData);
     if (config.id === 'cbz') return cbz(config, finalRomName, rawData);
+    if (config.id === 'j2me') return openJ2w(config, finalRomName, rawData);
+    if (window.j2meGame) return reopenFresh(finalRomName);
     rawData = null;
     const coreFetch = getCoreUrl(config.script).then(fetchCore).catch(() => null)
         .then(buffer => buffer || fetchCore(getCoreFallbackUrl(config.script)).catch(() => null));
