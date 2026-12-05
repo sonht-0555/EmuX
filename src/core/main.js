@@ -65,7 +65,7 @@ async function loadGame(name) {
 }
 // ===== saveState =====
 async function saveState(slot = 1) {
-    if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
+    if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz' || isConfig.id === 'j2me') return;
     const size = Module?._retro_get_memory_size?.(0) || 0, pointer = Module?._retro_get_memory_data?.(0) || 0;
     if (size > 0 && pointer > 0) {
         const bytes = new Uint8Array(Module.HEAPU8.buffer, pointer, size).slice();
@@ -83,7 +83,7 @@ async function saveState(slot = 1) {
 // Khởi động lại sạch như kill app (làm mới cả phiên âm thanh iOS) rồi vào lại đúng game: lưu trạng thái, nhớ tên game trong
 // sessionStorage, tải lại trang; page01.js gọi resumeGameBack để mở lại game. Đang gán vào chạm 3 lần ở màn pause (page02.js).
 async function gameBack() {
-    if (!gameName || isConfig?.id === 'pico8' || isConfig?.id === 'cbz') return;
+    if (!gameName || isConfig?.id === 'pico8' || isConfig?.id === 'cbz' || isConfig?.id === 'j2me') return;
     await saveState();
     window.gameLoop?.(false);
     sessionStorage.setItem('emux_resume', gameName);
@@ -104,7 +104,7 @@ async function resumeGameBack() {
 }
 // ===== loadState =====
 async function loadState(slot = 1) {
-    if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
+    if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz' || isConfig.id === 'j2me') return;
     const data = await emuxDB(`${gameName}.sav`);
     if (data) {
         const bytes = data instanceof Uint8Array ? data : new Uint8Array(data), size = Module?._retro_get_memory_size?.(0) || 0, ptr = Module?._retro_get_memory_data?.(0) || 0, len = Math.min(size, bytes.length);
@@ -141,6 +141,7 @@ async function timer(isStart) {
 }
 // ===== resumeGame =====
 async function resumeGame() {
+    if (isConfig.id === 'j2me') {j2meResume(); timer(true); message("#resume_"); return;}
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
     audioResumeSession();
     window.gameLoop?.(true);
@@ -149,6 +150,7 @@ async function resumeGame() {
 }
 // ===== pauseGame =====
 async function pauseGame() {
+    if (isConfig.id === 'j2me') {j2mePause(); timer(false); message("#pause_"); return;}
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
     saveState();
     window.gameLoop?.(false);
@@ -201,6 +203,31 @@ async function pico8(config, romName, raw) {
     document.body.appendChild(Object.assign(document.createElement('script'), {src: config.script}));
     updateButtons(config.btns); await delay(200); await gameView(romName); await timer(true);
     return (gameName = romName);
+}
+// ===== openJ2w =====
+// Game J2ME biên dịch sẵn sang JS (.j2w, j2me2web/TeaVM) chạy thẳng trên trang như pico8: src/utils/j2w/j2me.js chạy game,
+// emux-j2me.js nối với EmuX (nút, save RMS trong emuxDB, nhạc); hai file chỉ nạp khi mở .j2w lần đầu.
+const loadScript = src => new Promise((resolve, reject) => document.body.appendChild(Object.assign(document.createElement('script'), {src, onload: resolve, onerror: reject})));
+async function openJ2w(config, romName, raw) {
+    if (!window.J2ME) await loadScript('./src/utils/j2w/j2me.js');
+    if (typeof j2me !== 'function') await loadScript('./src/utils/j2w/emux-j2me.js');
+    j2meUnload();
+    try {
+        return await j2me(config, romName, raw);
+    } catch (error) {
+        // canvas đã bị một core libretro (WebGL/WebGPU) chiếm trong phiên này: tải lại trang rồi mở game; nếu vừa tải lại
+        // mà vẫn lỗi (đang có thuộc tính gameback) thì báo lỗi thay vì tải lại mãi
+        if (/another context/.test(error.message) && !document.documentElement.hasAttribute('gameback')) return reopenFresh(romName);
+        message(`#j2w_error`); throw error;
+    }
+}
+// ===== reopenFresh =====
+// Tải lại trang rồi mở thẳng game (resumeGameBack, màn chính ẩn nhờ thuộc tính gameback): dùng khi canvas đang bị một
+// kiểu vẽ khác chiếm (core libretro ↔ game .j2w)
+function reopenFresh(name) {
+    window.j2meUnload?.();
+    sessionStorage.setItem('emux_resume', name);
+    location.reload();
 }
 // ===== applyCheat =====
 async function applyCheat(rawText = null) {
