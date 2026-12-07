@@ -226,6 +226,8 @@ for (const mode of [0, 1]) {
 
 ## 7. Quy trình phát hành core thử
 
+0. pcsx_rearmed được ghim ở commit `739260736b4d` (07/12/2026), đã kiểm chứng cùng bản vá (trường `fetch` của dòng `ps1`).
+   Upstream cập nhật gần như hằng ngày. Muốn nâng: đổi sha, build tại máy, chạy lại các bài so khác biệt ở mục 5, rồi mới đẩy lên.
 1. Sửa `.github/workflows/build-core-test.yml`: một dòng matrix cho core cần thử, với `patch: "git apply …/retro/<file>.patch"` nếu có. Dùng EMSDK 3.1.46 và cờ link giống hệt stable, để so sánh chỉ khác ở phần core.
 2. Push lên main, chạy workflow. File zip được đẩy vào nhánh `test` (`clean: false`).
 3. Trong EmuX chọn **Test**. Hệ nào nhánh `test` không có core thì tự lấy core stable.
