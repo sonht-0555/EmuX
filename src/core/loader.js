@@ -29,14 +29,29 @@ function env_cb(command, data) {
 // ===== CORE_CONFIG =====
 // Core tải qua CDN jsDelivr (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly), theo mã commit của nhánh
 // (@<sha>, nội dung không bao giờ đổi) chứ không theo tên nhánh: jsDelivr theo tên nhánh có thể trả bản cũ tới 12 giờ sau
-// khi build. Mỗi nhánh hỏi GitHub API một lần mỗi phiên; API lỗi (mất mạng, hết 60 lượt/giờ) thì dùng tên nhánh.
-// jsDelivr lỗi thì tải lại từ GitHub raw.
+// khi build. Mỗi nhánh hỏi GitHub API một lần mỗi phiên (mở lại app là nhận core mới) và nhớ sha vào localStorage.
+// API lỗi (mất mạng, hết 60 lượt/giờ) thì dùng sha đã nhớ: link @sha đó đã nằm trong cache của sw.js nên offline vẫn chạy.
+// Chưa nhớ sha nào thì dùng tên nhánh. jsDelivr lỗi thì tải lại từ GitHub raw. Nhánh test chỉ chứa core đang thử: hệ nào không có thì lấy từ stable.
 const coreBranch = () => local('core_repo') || 'stable';
 const coreRefs = {};
+const isSha = sha => /^[0-9a-f]{40}$/.test(sha || '');
 const coreRef = (branch = coreBranch()) => coreRefs[branch] || (coreRefs[branch] = fetch(`https://api.github.com/repos/sonht-0555/EmuX/commits/${branch}`, {headers: {Accept: 'application/vnd.github.sha'}})
-    .then(response => response.ok ? response.text() : branch).then(sha => /^[0-9a-f]{40}$/.test(sha.trim()) ? sha.trim() : branch).catch(() => branch));
-const getCoreUrl = async (name) => `https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${await coreRef()}/${name}`;
-const getCoreFallbackUrl = (name) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${coreBranch()}/${name}`;
+    .then(response => response.ok ? response.text() : '').catch(() => '').then(sha => {
+        sha = sha.trim();
+        if (isSha(sha)) return (local('core_sha_' + branch, sha), sha);
+        const saved = local('core_sha_' + branch);
+        return isSha(saved) ? saved : branch;
+    }));
+const getCoreFallbackUrl = (name, branch = coreBranch()) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${branch}/${name}`;
+// coreTag: 4 ký tự cuối sha của core đang chạy, hiện cuối dòng trạng thái trong log (tải theo tên nhánh thì là '?')
+var coreTag = '';
+const loadCoreFrom = async (name, branch) => {
+    const ref = await coreRef(branch);
+    let buffer = await fetchCore(`https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${ref}/${name}`).catch(() => null);
+    if (!buffer) buffer = await fetchCore(getCoreFallbackUrl(name, branch)).catch(() => null);
+    if (buffer) coreTag = isSha(ref) ? ref.slice(-4) : '?';
+    return buffer;
+};
 // ===== fetchCore =====
 async function fetchCore(url) {
     const response = await fetch(url);
@@ -73,10 +88,10 @@ window.CORE_CONFIG = [
     // Virtual Boy (Beetle VB): mặc định hiện một hình đỏ đen; D-pad phải (L2/R2/L3/R3) chưa gán, X là bật/tắt báo pin yếu nên không gán
     {tag: 'vb', ext: '.vb,.vboy', script: 'vb.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
     {tag: 'snes', ext: '.smc,.sfc,.fig,.swc', script: 'snes.zip', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
-    {tag: 'fneo', ext: '.zip', id: 'fbneo', isMame: true, isFbneo: true, script: 'fbneo.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
+    {tag: 'fneo', ext: '.zip', id: 'fbneo', isMame: true, isFbneo: true, script: 'fbneo.zip', testVars: {'fbneo-cpu-speed-adjust': '200%'}, btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
     {tag: 'mame', ext: '.zip', id: 'mame', isMame: true, isFbneo: true, script: 'mame.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-2': ['C', 1], 'btn-4': ['D', 9], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' cn.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/neogeo.zip']},
     {tag: 'nds', ext: '.nds', isNDS: true, script: 'nds2021.zip', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/bios7.bin', './src/utils/bios/bios9.bin', './src/utils/bios/firmware.bin'], vars: {melonds_touch_mode: 'Touch'}},
-    {tag: 'ps1', ext: '.bin,.iso,.img,.pbp,.chd,.cue', script: 'ps1.zip', fullpath: true, vars: {'pcsx_rearmed_psxclock': '80'}, btns: {'btn-1': ['O', 8], 'btn-2': ['A', 9], 'btn-3': ['X', 0], 'btn-4': ['B', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/scph5501.bin']},
+    {tag: 'ps1', ext: '.bin,.iso,.img,.pbp,.chd,.cue', script: 'ps1.zip', fullpath: true, vars: {'pcsx_rearmed_icache_emulation': 'disabled', 'pcsx_rearmed_spu_reverb': 'disabled', 'pcsx_rearmed_spu_interpolation': 'off', 'pcsx_rearmed_dithering': 'disabled'}, btns: {'btn-1': ['O', 8], 'btn-2': ['A', 9], 'btn-3': ['X', 0], 'btn-4': ['B', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/scph5501.bin']},
     {tag: 'mini', ext: '.min', script: 'pokemini.zip', btns: {'btn-1': ['A', 8], 'btn-3': ['B', 0], 'btn-l': [' bc.', 1], 'btn-r': [' br.', 2], 'btn-select': [' sc.', ''], 'btn-start': [' st.', 3]}},
     {tag: 'lynx', ext: '.lnx', script: 'lynx.zip', btns: {'btn-1': ['A', 0], 'btn-3': ['B', 8], 'btn-l': [' bl.', ''], 'btn-r': [' br.', ''], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}, bios: ['./src/utils/bios/lynxboot.img']},
     {tag: 'j2me', ext: '.j2w', id: 'j2me', btns: {'btn-1': ['A', 8], 'btn-2': ['X', 9], 'btn-3': ['B', 0], 'btn-4': ['Y', 1], 'btn-l': [' bl.', 10], 'btn-r': [' br.', 11], 'btn-select': [' sc.', 2], 'btn-start': [' st.', 3]}},
@@ -89,6 +104,9 @@ async function initCore(romFile) {
     // Step 1: Identify core and start parallel loading
     isRunning = true, switch0.hidden = false;
     await showNotification("", "", "---", "", true);
+    coreTag = '';
+    const loadStart = performance.now(), stage = name => blackboxEvent(name, Math.round(performance.now() - loadStart) + 'ms');
+    blackboxEvent('load', romFile.name);
     let rawData = new Uint8Array(await romFile.arrayBuffer());
     const {config, data: finalRomData, name: finalRomName} = findCore(romFile.name, rawData); isConfig = config;
     local('tags_' + romFile.name, config.tag || config.script.split('.')[0]);
@@ -98,12 +116,13 @@ async function initCore(romFile) {
     if (config.id === 'j2me') return openJ2w(config, finalRomName, rawData);
     if (window.j2meGame) return reopenFresh(finalRomName);
     rawData = null;
-    const coreFetch = getCoreUrl(config.script).then(fetchCore).catch(() => null)
-        .then(buffer => buffer || fetchCore(getCoreFallbackUrl(config.script)).catch(() => null));
+    const coreFetch = loadCoreFrom(config.script, coreBranch())
+        .then(buffer => buffer || (coreBranch() === 'test' ? loadCoreFrom(config.script, 'stable') : null));
     const biosFetches = config.bios ? config.bios.map(url => fetch(url).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null)) : [];
     // Step 2: Setup State
-    // PS1: vars đặt CPU giả lập 80% thay vì auto (~57%) để đỡ game tự chậm khi nhiều AI
-    activeVars = config.vars || {};
+    // PS1 (chỉ chơi game 2D): vars tắt giả lập cache lệnh, vang và làm mượt tiếng, dithering để nhẹ CPU; xung CPU để auto
+    // testVars: tuỳ chọn core chỉ bật khi đang chọn Test (FBNeo: ép xung 68000 200% cho đỡ chậm ở cảnh đông quái/boss)
+    activeVars = {...(config.vars || {}), ...(config.testVars && coreBranch() === 'test' ? config.testVars : {})};
     updateButtons(config.btns);
     const isMame = config.isMame, isFbneo = config.isFbneo, isNDS = config.isNDS;
     // Disc-based cores read the game from the MEMFS path, so a second copy in the wasm heap is wasted.
@@ -113,6 +132,7 @@ async function initCore(romFile) {
     await showNotification("", "#", "--", "", true);
     if (scriptSource.endsWith('.zip')) {
         const coreBuffer = await coreFetch;
+        stage(coreBuffer ? 'core|' + coreTag : 'core|failed');
         if (!coreBuffer) return;
         const coreFiles = fflate.unzipSync(new Uint8Array(coreBuffer));
         let jsFile, wasmFile;
@@ -123,12 +143,14 @@ async function initCore(romFile) {
     }
     // Step 4: Initialize emulator module
     return new Promise(async (resolve) => {
+        stage('##');
         await showNotification("", "##", "-", "", true);
         window.Module = {
             isFbneo, isNDS, canvas: document.getElementById("canvas"),
             print: () => { }, printErr: () => { },
             locateFile: path => path.endsWith('.wasm') ? (window.wasmUrl || path) : path,
             async onRuntimeInitialized() {
+                stage('runtime');
                 // Step 5: Core engine setup
                 let romPointer = 0;
                 if (!isFullpath) romPointer = Module._malloc(finalRomData.length);
@@ -165,6 +187,7 @@ async function initCore(romFile) {
                 }
                 Module.HEAPU32.set(loadInfo, Number(infoPointer) >> 2);
                 Module._retro_load_game(infoPointer);
+                stage('started');
                 const audioVideoPointer = Module._malloc(120);
                 Module._retro_get_system_av_info(audioVideoPointer);
                 initAudio(audioVideoPointer);

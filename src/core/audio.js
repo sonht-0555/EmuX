@@ -208,11 +208,22 @@ window.getAudioSync = () => {
             backlog = audioTargetLimit;
         }
         drift = 1.0 + (audioTargetLimit - backlog) / 200000;
+    } else if (!audioContext || audioContext.state !== 'running') {
+        // tiếng chưa chạy (vừa mở chưa chạm, iOS ngắt tiếng): chạy theo đồng hồ thật, không giữ drift cũ làm game nhanh/chậm
+        drift = 1.0;
     }
     let fairDelta = (delta <= 0 || delta > 100) ? (1000 / gameFps) : delta;
-    acc += (gameFps * fairDelta / 1000) * (sDrift = sDrift * 0.9 + drift * 0.1) * (window._turbo || 1.0);
-    runs = Math.floor(acc);
-    acc -= runs;
+    const expected = (gameFps * fairDelta / 1000) * (sDrift = sDrift * 0.9 + drift * 0.1) * (window._turbo || 1.0);
+    if (expected < 0.75) {
+        // màn hình nhanh gấp đôi game trở lên (120 Hz): tích luỹ rồi chạy khi đủ một khung (đều 0/1/0/1)
+        acc += expected; runs = Math.floor(acc); acc -= runs;
+    } else {
+        // mỗi lần vẽ chạy đúng số khung nguyên gần nhất (30 Hz: luôn 2 khung); phần lệch dồn vào acc, chỉ khi lệch
+        // đủ một khung mới chạy thêm/bớt đúng 1 khung rồi về 0, tránh kiểu 1 khung rồi 3 khung khi phần lẻ nằm sát mép
+        runs = Math.round(expected);
+        acc += expected - runs;
+        if (acc >= 1) {runs++; acc -= 1;} else if (acc <= -1) {runs--; acc += 1;}
+    }
     return Math.max(0, Math.min(4, runs));
 };
 // ===== gameLoop =====
@@ -222,9 +233,10 @@ window.gameLoop = (isLooping) => {
     if (!isRunning || window.currentSessionId !== activeSession) return window.mainRafId = 0;
     window.mainRafId = requestAnimationFrame(window.gameLoop);
     const targetRuns = window.getAudioSync?.() ?? 1;
+    blackboxRaf(performance.now());
     for (let index = 0; index < targetRuns; index++) {
         window.skipRender = (index < targetRuns - 1);
-        if (window.Module && Module._retro_run) Module._retro_run();
+        if (window.Module && Module._retro_run) {const start = performance.now(); Module._retro_run(); blackboxFrame(performance.now() - start);}
         window._runCount = (window._runCount || 0) + 1;
     }
     window.skipRender = false;

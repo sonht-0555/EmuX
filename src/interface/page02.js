@@ -60,7 +60,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ['pointerup', 'pointercancel'].forEach(type => addEventListener(type, event => {setPointerState(event.pointerId, null); isSwiping = false; joy.style.opacity = "0";}));
     joy.onpointerdown = () => joy.style.opacity = "1";
     log.onpointerdown = () => log.style.opacity = log.style.opacity == "1" ? "0" : "1";
-    invis.onpointermove = () => {if (isConfig.id === 'pico8') return; page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();};
+    // pointermove bắn liên tục khi ngón tay còn di chuyển: chỉ pause ở lần đầu (màn pause đã hiện thì bỏ qua), tránh lưu state nhiều lần
+    invis.onpointermove = () => {if (isConfig.id === 'pico8' || !page00.hidden) return; page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();};
     // màn pause: chạm 2 lần để chơi tiếp, giữ 1 giây để gameBack (khởi động lại sạch rồi vào lại game, main.js)
     page00.onpointerdown = () => {
         click(null, async () => {await resumeGame(); await delay(100); page00.hidden = true;});

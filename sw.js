@@ -1,4 +1,4 @@
-let revision = 'EmuX_9.86';
+let revision = 'EmuX_9.92';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
@@ -70,10 +70,36 @@ self.addEventListener('install', function (event) {
         })
     );
 });
+// Core (.zip từ jsDelivr/GitHub raw) để ở cache riêng, không xoá khi đổi revision: trước đây mỗi lần build là mất hết core,
+// offline không mở được game. Link jsDelivr theo mã commit (@<sha>) không bao giờ đổi nội dung nên lấy cache trước;
+// mỗi core giữ 3 bản mới nhất. Link theo tên nhánh (GitHub raw, jsDelivr @nhánh) có thể đổi nên tải mạng trước,
+// mất mạng mới lấy cache. Chỉ cache phản hồi ok.
+const coreCache = 'EmuX_cores';
+const isCoreUrl = url => /^https:\/\/(cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com)\/sonht-0555\/EmuX[@/]/.test(url);
+const isPinnedCore = url => /cdn\.jsdelivr\.net\/gh\/sonht-0555\/EmuX@[0-9a-f]{40}[/]/.test(url);
+function putCore(request, response) {
+    const name = request.url.split('/').pop();
+    return caches.open(coreCache).then(cache => cache.put(request, response).then(() => cache.keys()).then(keys => {
+        const same = keys.filter(key => isPinnedCore(key.url) && key.url.split('/').pop() === name);
+        return Promise.all(same.slice(0, Math.max(0, same.length - 3)).map(key => cache.delete(key)));
+    }));
+}
+function fetchCore(request) {
+    return fetch(request).then(res => {
+        if (res.ok) putCore(request, res.clone());
+        return res;
+    });
+}
 self.addEventListener('fetch', function (event) {
     const url = event.request.url;
     if (url.includes('api.github.com')) return;
     if (url.includes('/proxy?')) return;
+    if (isCoreUrl(url)) {
+        event.respondWith(isPinnedCore(url)
+            ? caches.match(event.request, {cacheName: coreCache}).then(response => response || fetchCore(event.request))
+            : fetchCore(event.request).catch(() => caches.match(event.request, {cacheName: coreCache}).then(response => response || Response.error())));
+        return;
+    }
     if (url.match(/\.(zip|bin|pce|img|wasm|png)$/i) || url.match(/(workers\.dev|pico-8\.com|lexaloffle\.com|\/anime4k\/)/)) {
         event.respondWith(
             caches.match(event.request).then(response => {
@@ -114,7 +140,7 @@ function addHeaders(response, url) {
     });
 }
 self.addEventListener('activate', function (event) {
-    var cacheAllowlist = [revision];
+    var cacheAllowlist = [revision, coreCache];
     event.waitUntil(
         Promise.all([
             self.clients.claim(),

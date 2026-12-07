@@ -1,0 +1,108 @@
+diff --git a/libpcsxcore/psxinterpreter.c b/libpcsxcore/psxinterpreter.c
+index 900c0cd..1e89722 100644
+--- a/libpcsxcore/psxinterpreter.c
++++ b/libpcsxcore/psxinterpreter.c
+@@ -402,6 +402,93 @@ static void psxDoDelayBranch(psxRegisters *regs, u32 tar1, u32 code1) {
+ 	SysPrintf("Evil chained DS branches @ %08x %08x %08x\n", regs->pc, tar1, tar2);
+ }
+ 
++/* EmuX idle-loop skip: a short backward loop that only reads RAM, computes and branches, with no value carried
++ * from one iteration to the next, repeats identically until an event (IRQ, DMA, timer) changes memory. When such
++ * a loop branches back, jump the cycle counter straight to the next scheduled event instead of spinning on it. */
++#define IDLE_MAX_INSNS 8
++typedef struct { u32 tar, ds, code[IDLE_MAX_INSNS]; s8 ok; u8 nloads; u8 base[IDLE_MAX_INSNS]; s16 imm[IDLE_MAX_INSNS]; } idleEntry;
++static idleEntry idleCache[64];
++#ifdef EMUX_IDLE_STATS
++#include <emscripten.h>
++static u32 idleStats[2];
++EMSCRIPTEN_KEEPALIVE u32 *emux_idle_stats(void) { return idleStats; }
++#endif
++
++static int idleAnalyze(idleEntry *e, u32 tar, u32 ds)
++{
++	u32 n = (ds - tar) / 4 + 1, i, written = 0, ready = 0, loaded_at[32];
++	const u32 *code = e->code;
++	e->nloads = 0;
++	// pass 1: registers written anywhere in the loop
++	for (i = 0; i < n; i++) {
++		u32 c = code[i], op = c >> 26, rs = (c >> 21) & 31, rt = (c >> 16) & 31, rd = (c >> 11) & 31, fn = c & 63;
++		if (i == n - 2) {                                   // the loop branch itself
++			if (!(op == 4 || op == 5 || op == 6 || op == 7 || (op == 1 && (rt == 0 || rt == 1)))) return 0;
++			continue;
++		}
++		if (op == 0) {
++			if (!(fn == 0 || fn == 2 || fn == 3 || (fn >= 0x21 && fn <= 0x27 && fn != 0x22) || fn == 0x2a || fn == 0x2b)) return 0;
++			written |= 1u << rd;
++		} else if ((op >= 0x09 && op <= 0x0f) || op == 0x20 || op == 0x21 || op == 0x23 || op == 0x24 || op == 0x25) {
++			written |= 1u << rt;
++		} else return 0;
++		(void)rs;
++	}
++	written &= ~1u;
++	// pass 2: every register read must come from outside the loop or be set earlier in this iteration
++	for (i = 0; i < 32; i++) loaded_at[i] = ~0u;
++	for (i = 0; i < n; i++) {
++		u32 c = code[i], op = c >> 26, rs = (c >> 21) & 31, rt = (c >> 16) & 31, rd = (c >> 11) & 31, fn = c & 63;
++		u32 reads = 0, dst = 0, is_load = (op >= 0x20);
++		if (i == n - 2) reads = (1u << rs) | ((op == 4 || op == 5) ? 1u << rt : 0);
++		else if (op == 0) { reads = (fn <= 3 ? 0 : 1u << rs) | (1u << rt); dst = rd; }
++		else if (op == 0x0f) dst = rt;
++		else { reads = 1u << rs; dst = rt; }
++		reads &= ~1u;
++		for (u32 r = 0; r < 32; r++) {
++			if (!(reads >> r & 1) || !(written >> r & 1)) continue;
++			if (!(ready >> r & 1)) return 0;                    // value from the previous iteration
++			if (loaded_at[r] != ~0u && loaded_at[r] + 1 == i) return 0;   // load delay slot: still the old value
++		}
++		if (is_load) {
++			if (written >> rs & 1) return 0;                    // address must stay the same every iteration
++			e->base[e->nloads] = rs; e->imm[e->nloads] = (s16)c; e->nloads++;
++			loaded_at[rt] = i;
++		}
++		if (dst) ready |= 1u << dst;
++	}
++	return 1;
++}
++
++static void idleSkip(psxRegisters *regs, u32 tar, u32 ds)
++{
++	idleEntry *e = &idleCache[(tar >> 2) & 63];
++	u32 n = (ds - tar) / 4 + 1, i, target, irqs, same = e->tar == tar && e->ds == ds;
++	// a loop already judged not idle: a cheap check is enough; before skipping, the whole loop must be unchanged
++	for (i = 0; same && i < (e->ok ? n : 1); i++)
++		same = e->code[i] == intFakeFetch(tar + i * 4);
++	if (!same) {
++		e->tar = tar; e->ds = ds;
++		for (i = 0; i < n; i++) e->code[i] = intFakeFetch(tar + i * 4);
++		e->ok = idleAnalyze(e, tar, ds);
++	}
++	if (!e->ok) return;
++	for (i = 0; i < e->nloads; i++) {                         // only plain RAM / scratchpad, never hardware registers
++		u32 a = (regs->GPR.r[e->base[i]] + e->imm[i]) & 0x1fffffff;
++		if (!(a < 0x00800000 || (a >= 0x1f800000 && a < 0x1f800400))) return;
++	}
++	target = regs->psxNextsCounter + regs->psxNextCounter;
++	for (i = 0, irqs = regs->interrupt; irqs != 0; i++, irqs >>= 1)
++		if ((irqs & 1) && (s32)(regs->event_cycles[i] - target) < 0)
++			target = regs->event_cycles[i];
++	if ((s32)(target - regs->cycle) > 0) {
++#ifdef EMUX_IDLE_STATS
++		idleStats[0]++; idleStats[1] += target - regs->cycle;
++#endif
++		regs->cycle = target;
++	}
++}
++
+ static void doBranch(psxRegisters *regs, u32 tar, enum R3000Abdt taken) {
+ 	u32 code, pc, pc_final;
+ 
+@@ -435,6 +522,9 @@ static void doBranch(psxRegisters *regs, u32 tar, enum R3000Abdt taken) {
+ 		regs->CP0.n.Target = pc_final;
+ 	regs->branching = 0;
+ 
++	if (taken == R3000A_BRANCH_TAKEN && regs->pc == tar && tar < pc && pc - tar < IDLE_MAX_INSNS * 4)
++		idleSkip(regs, tar, pc);
++
+ 	psxBranchTest(regs);
+ }
+ 

@@ -2,9 +2,11 @@
 // WebGPU, vẽ ở độ phân giải thật của màn hình (lấp kín bề ngang ở màn dọc), kèm CRT một lượt.
 // CRT theo crt-lottes của Timothy Lottes (public domain): vạch quét + mặt nạ phosphor kiểu "VGA kéo dãn", không cong màn hình,
 // không bloom. Bề ngang lấy mép sắc: đúng phần diện tích che phủ, trộn trên ánh sáng thật (gamma 2.2).
+// Hai lượt: lượt "prep" chỉnh màu và đổi sang ánh sáng thật cho mỗi điểm ảnh gốc đúng một lần (texture rgba16float cỡ game),
+// lượt CRT chỉ đọc lại kết quả đó; trước đây mỗi điểm ảnh màn hình tính lại 6 lần (~57 phép pow), giờ còn 3.
 // Màu theo máy như SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, se_get_lcd_info): GBA và GBC có bộ chỉnh màu riêng, đọc màu 5-bit
 // nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
-let gpuDevice, gpuQueue, renderPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
+let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
 let screens = [], resizeObserver;
 const UNIFORM_SIZE = 24;
 const COLOR_NONE = 0, COLOR_GBA = 1, COLOR_GBC = 2, COLOR_OTHER = 3;
@@ -13,6 +15,7 @@ const shaderSource = `
     @group(0) @binding(0) var<uniform> params: Params;
     @group(0) @binding(1) var texture32: texture_2d<f32>;
     @group(0) @binding(2) var texture16: texture_2d<u32>;
+    @group(0) @binding(3) var linTex: texture_2d<f32>;
     const HARD_SCAN = -8.0;
     const MASK_DARK = 0.65;
     const MASK_LIGHT = 1.5;
@@ -49,11 +52,18 @@ const shaderSource = `
     fn gaus(pos: f32, scale: f32) -> f32 {
         return exp2(scale * pos * pos);
     }
+    // lượt prep: một điểm ảnh gốc -> màu đã chỉnh, ở ánh sáng thật
+    @fragment fn fsPrep(@builtin(position) position: vec4f) -> @location(0) vec4f {
+        return vec4f(pow(texel(vec2i(position.xy)), vec3f(2.2)), 1.0);
+    }
+    fn lin(p: vec2i) -> vec3f {
+        return textureLoad(linTex, clamp(p, vec2i(0), vec2i(params.src) - 1), 0).rgb;
+    }
     fn sharpRow(pos: vec2f, row: i32, sd: f32) -> vec3f {
         let ix = i32(floor(pos.x - 0.5));
         let y = i32(floor(pos.y)) + row;
         let a = clamp((fract(pos.x + 0.5) - 0.5) / sd + 0.5, 0.0, 1.0);
-        return mix(pow(texel(vec2i(ix, y)), vec3f(2.2)), pow(texel(vec2i(ix + 1, y)), vec3f(2.2)), a);
+        return mix(lin(vec2i(ix, y)), lin(vec2i(ix + 1, y)), a);
     }
     fn shadowMask(frag: vec2f) -> vec3f {
         var m = vec3f(MASK_DARK);
@@ -97,6 +107,12 @@ async function initGPU(canvasList) {
         fragment: {module: shaderModule, entryPoint: 'fs', targets: [{format: canvasFormat}]},
         primitive: {topology: 'triangle-list'}
     });
+    prepPipeline = gpuDevice.createRenderPipeline({
+        layout: 'auto',
+        vertex: {module: shaderModule, entryPoint: 'vs'},
+        fragment: {module: shaderModule, entryPoint: 'fsPrep', targets: [{format: 'rgba16float'}]},
+        primitive: {topology: 'triangle-list'}
+    });
     // màu đã xử lý trong shader, tắt filter CSS ([fil]) để không bị áp chồng
     canvasList.forEach(element => element.style.filter = 'none');
     resizeObserver = new ResizeObserver(redrawResized);
@@ -109,7 +125,7 @@ function createScreen(canvas) {
     context.configure({device: gpuDevice, format: canvasFormat, alphaMode: 'opaque'});
     resizeObserver.observe(canvas);
     return {
-        canvas, context, texture: null, bindGroup: null, lastPtr: 0, lastView: null,
+        canvas, context, texture: null, linear: null, bindGroup: null, prepGroup: null, lastPtr: 0, lastView: null,
         uniform: gpuDevice.createBuffer({size: UNIFORM_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST}),
         srcW: 0, srcH: 0, outW: 0, outH: 0, is32: true, pitch: 0, hasFrame: false
     };
@@ -138,18 +154,31 @@ function fitCanvas(screen) {
 function setupScreen(screen, width, height, is32BitFormat, byteSize) {
     screen.srcW = width; screen.srcH = height; screen.is32 = is32BitFormat; screen.hasFrame = false;
     screen.texture?.destroy();
+    screen.linear?.destroy();
     screen.texture = gpuDevice.createTexture({
         size: [width, height, 1],
         format: is32BitFormat ? 'rgba8unorm' : 'r16uint',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
     });
+    screen.linear = gpuDevice.createTexture({
+        size: [width, height, 1],
+        format: 'rgba16float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
+    });
     const dummyTexture = gpuDevice.createTexture({size: [1, 1, 1], format: is32BitFormat ? 'r16uint' : 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING});
-    screen.bindGroup = gpuDevice.createBindGroup({
-        layout: renderPipeline.getBindGroupLayout(0),
+    screen.prepGroup = gpuDevice.createBindGroup({
+        layout: prepPipeline.getBindGroupLayout(0),
         entries: [
             {binding: 0, resource: {buffer: screen.uniform}},
             {binding: 1, resource: (is32BitFormat ? screen.texture : dummyTexture).createView()},
             {binding: 2, resource: (is32BitFormat ? dummyTexture : screen.texture).createView()}
+        ]
+    });
+    screen.bindGroup = gpuDevice.createBindGroup({
+        layout: renderPipeline.getBindGroupLayout(0),
+        entries: [
+            {binding: 0, resource: {buffer: screen.uniform}},
+            {binding: 3, resource: screen.linear.createView()}
         ]
     });
     if (screen.lastPtr) Module._free(screen.lastPtr);
@@ -171,6 +200,16 @@ function recordDraw(screen, encoder) {
     });
     pass.setPipeline(renderPipeline);
     pass.setBindGroup(0, screen.bindGroup);
+    pass.draw(3);
+    pass.end();
+}
+// ===== recordPrep =====
+function recordPrep(screen, encoder) {
+    const pass = encoder.beginRenderPass({
+        colorAttachments: [{view: screen.linear.createView(), loadOp: 'clear', storeOp: 'store'}]
+    });
+    pass.setPipeline(prepPipeline);
+    pass.setBindGroup(0, screen.prepGroup);
     pass.draw(3);
     pass.end();
 }
@@ -196,6 +235,7 @@ function upload(screen, sourcePtr, byteSize, bytesPerRow, encoder) {
     if (!screen.lastView || screen.lastView.buffer !== heap.buffer) screen.lastView = new Uint8Array(heap.buffer, screen.lastPtr, byteSize);
     gpuQueue.writeTexture({texture: screen.texture}, screen.lastView, {bytesPerRow}, {width: screen.srcW, height: screen.srcH});
     screen.hasFrame = true;
+    recordPrep(screen, encoder);
     recordDraw(screen, encoder);
 }
 // ===== activeRenderFn =====

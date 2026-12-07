@@ -1,6 +1,6 @@
-name: Build Test Core (Latest EMSDK)
-# Build thử MỘT core (sửa matrix bên dưới) bằng EMSDK mới nhất, đẩy thêm file .zip vào nhánh lated
-# (clean: false nên không đụng các core khác). Matrix hiện để Virtual Boy làm mẫu.
+name: Build Test Core
+# Build thử MỘT core (sửa matrix bên dưới), đẩy file .zip vào nhánh test (clean: false nên không đụng các core khác).
+# Trong EmuX chọn core Test: hệ nào nhánh test không có core thì tự lấy từ stable.
 
 on:
   #push:
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-      EMSDK_VER: latest
+      EMSDK_VER: 3.1.46   # giống bản stable, để so sánh chỉ khác ở core
       OPT_FLAGS: "-O2 -ffast-math -flto -DNDEBUG -ffunction-sections -fdata-sections"
       EXPORTED_METHODS: '["addFunction","FS","stringToUTF8","UTF8ToString","ccall","cwrap","getValue","setValue","HEAP8","HEAPU8","HEAP16","HEAPU16","HEAP32","HEAPU32","HEAPF32","HEAPF64"]'
       EXPORTED_FUNCS: '["_retro_init","_retro_run","_retro_load_game","_retro_get_system_av_info","_retro_set_environment","_retro_set_video_refresh","_retro_set_audio_sample","_retro_set_audio_sample_batch","_retro_set_input_poll","_retro_set_input_state","_malloc","_free","_retro_serialize_size","_retro_serialize","_retro_unserialize","_retro_get_memory_data","_retro_get_memory_size","_retro_reset","_retro_cheat_set","_retro_cheat_reset","_emux_is_dirty","_emux_render16","_emux_render32","_emux_audio_reset","_emux_audio_process","_emux_audio_get_buffer_l","_emux_audio_get_buffer_r","_emux_audio_set_core_rate"]'
@@ -26,8 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         core:
-          # NEED_BPP=16: Beetle VB mặc định xuất 32-bit, EmuX đọc hình 16-bit (RGB565) như các core khác
-          - {id: vb,       repo: mednafen_vb,       make: "-f Makefile NEED_BPP=16"}
+          # PS1 dịch code MIPS sang WebAssembly lúc chạy + bỏ qua vòng chờ rỗi (retro/pcsx_wasmrec.patch, đã gồm pcsx_idle_skip.patch)
+          - {id: ps1,      repo: pcsx_rearmed,      make: "-f Makefile.libretro DYNAREC=\"\"", zlib: 1, patch: "git apply $GITHUB_WORKSPACE/emux/.github/workflows/retro/pcsx_wasmrec.patch"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,14 +81,13 @@ jobs:
           echo "::endgroup::"
 
           echo "::group::Link WebAssembly"
-          em++ @$GITHUB_WORKSPACE/objs.txt $GITHUB_WORKSPACE/retro_glue.o $GITHUB_WORKSPACE/retro_utils.o $OPT_FLAGS -flto \
+          emcc @$GITHUB_WORKSPACE/objs.txt $GITHUB_WORKSPACE/retro_glue.o $GITHUB_WORKSPACE/retro_utils.o $OPT_FLAGS -flto \
             -s WASM=1 $Z_FLAGS -s ENVIRONMENT=web -s MALLOC=emmalloc \
             -s ALLOW_MEMORY_GROWTH=1 -s WASM_BIGINT=1 --no-heap-copy -s ALLOW_TABLE_GROWTH=1 \
             -s INITIAL_MEMORY=128mb -s STACK_SIZE=4mb -s FORCE_FILESYSTEM=1 \
             -s EXPORTED_RUNTIME_METHODS="$EXPORTED_METHODS" \
             -s EXPORTED_FUNCTIONS="$EXPORTED_FUNCS" \
             -s ERROR_ON_UNDEFINED_SYMBOLS=0 -s ASSERTIONS=0 -s TEXTDECODER=2 -Wno-error=undefined \
-            -s GROWABLE_ARRAYBUFFERS=0 \
             -s SUPPORT_LONGJMP=1 --strip-all --strip-debug \
             -o ${{ matrix.core.id }}.js
           zip -j ${{ matrix.core.id }}.zip ${{ matrix.core.id }}.js ${{ matrix.core.id }}.wasm
@@ -115,7 +114,7 @@ jobs:
 
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
-          branch: lated
+          branch: test
           folder: cores
           token: ${{ secrets.GITHUB_TOKEN }}
           clean: false

@@ -65,6 +65,7 @@ async function loadGame(name) {
 }
 // ===== saveState =====
 async function saveState(slot = 1) {
+    if (slot !== 1) blackboxEvent('saveState', slot);
     if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz' || isConfig.id === 'j2me') return;
     const size = Module?._retro_get_memory_size?.(0) || 0, pointer = Module?._retro_get_memory_data?.(0) || 0;
     if (size > 0 && pointer > 0) {
@@ -84,6 +85,7 @@ async function saveState(slot = 1) {
 // sessionStorage, tải lại trang; page01.js gọi resumeGameBack để mở lại game. Đang gán vào chạm 3 lần ở màn pause (page02.js).
 async function gameBack() {
     if (!gameName || isConfig?.id === 'pico8' || isConfig?.id === 'cbz' || isConfig?.id === 'j2me') return;
+    blackboxEvent('gameBack'); blackboxSend(true);
     await saveState();
     window.gameLoop?.(false);
     sessionStorage.setItem('emux_resume', gameName);
@@ -104,6 +106,7 @@ async function resumeGameBack() {
 }
 // ===== loadState =====
 async function loadState(slot = 1) {
+    blackboxEvent('loadState', slot);
     if (!isRunning || isConfig.id === 'pico8' || isConfig.id === 'cbz' || isConfig.id === 'j2me') return;
     const data = await emuxDB(`${gameName}.sav`);
     if (data) {
@@ -130,9 +133,10 @@ async function timer(isStart) {
             const rendered = frameCount - skippedFrames;
             const timeStr = hours > 0 ? `${hours}|${minutes.toString().padStart(2, '0')}|${seconds.toString().padStart(2, '0')}` : `${minutes.toString().padStart(2, '0')}|${seconds.toString().padStart(2, '0')}`;
             const audioP = Math.round((backlog / (audioTargetLimit || 1)) * 100);
-            logMessages[0] = `${local('core_repo') === 'stable' ? 'W' : 'M'}${rendered.toString().padStart(2, '0')} ${timeStr} 0${runs}|${audioP}"`;
+            logMessages[0] = `${local('core_repo') === 'stable' ? 'W' : 'M'}${rendered.toString().padStart(2, '0')} ${timeStr} 0${runs}|${audioP}${coreTag ? '|' + coreTag : ''}"`;
             if (window.log && isConfig?.id !== 'pico8') log.textContent = logMessages.filter(m => m !== "").join('\n');
             window._runCount = 0; frameCount = skippedFrames = 0;
+            blackboxTick();
             if (++count1 === 60) {saveState(); count1 = 0;}
         }, 1000);
     } else if (!isStart && timerId) {
@@ -141,6 +145,7 @@ async function timer(isStart) {
 }
 // ===== resumeGame =====
 async function resumeGame() {
+    blackboxEvent('resume');
     if (isConfig.id === 'j2me') {j2meResume(); timer(true); message("#resume_"); return;}
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
     audioResumeSession();
@@ -150,6 +155,7 @@ async function resumeGame() {
 }
 // ===== pauseGame =====
 async function pauseGame() {
+    blackboxEvent('pause');
     if (isConfig.id === 'j2me') {j2mePause(); timer(false); message("#pause_"); return;}
     if (isConfig.id === 'pico8' || isConfig.id === 'cbz') return;
     saveState();
