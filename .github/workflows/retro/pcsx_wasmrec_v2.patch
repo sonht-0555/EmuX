@@ -1,9 +1,9 @@
 diff --git a/libpcsxcore/emux_wasmrec.c b/libpcsxcore/emux_wasmrec.c
 new file mode 100644
-index 0000000..fbdffe1
+index 0000000..d00a1aa
 --- /dev/null
 +++ b/libpcsxcore/emux_wasmrec.c
-@@ -0,0 +1,599 @@
+@@ -0,0 +1,622 @@
 +/*
 + * EmuX: MIPS R3000A -> WebAssembly block recompiler for pcsx_rearmed (wasm builds only).
 + * Included at the end of psxinterpreter.c so it can reuse the interpreter for everything it does not compile.
@@ -44,6 +44,19 @@ index 0000000..fbdffe1
 +#else
 +#define REC_STAT(i, n)
 +#endif
++/* always-on counters for the EmuX black box (Module._emux_rec_diag), same slots as the tiered build's list in cloud.js:
++   0 interpreted blocks, 1 bails, 2 compiled block runs, 3 blocks compiled, 5 bytes, 11 budget spent, 12 invalidations,
++   13 sample counter, 15 slowest compile (0.1 ms), 18 compile time (us) */
++enum { D_INTERP = 0, D_BAIL = 1, D_RUN = 2, D_BLOCKS = 3, D_BYTES = 5, D_BUDGET = 11, D_INVALID = 12, D_FRAME = 13,
++       D_BLOCK_MAX = 15, D_COMPILE_US = 18, D_COUNT = 19 };
++static u32 recDiag[D_COUNT], recDiagOut[D_COUNT];
++EMSCRIPTEN_KEEPALIVE u32 *emux_rec_diag(void)
++{
++	recDiag[D_FRAME]++;
++	memcpy(recDiagOut, recDiag, sizeof(recDiag));
++	recDiag[D_BLOCK_MAX] = 0;
++	return recDiagOut;
++}
 +
 +EM_JS(u32, recInstantiate, (const u8 *p, u32 n), {
 +	var mod = new WebAssembly.Module(HEAPU8.subarray(p, p + n));
@@ -84,6 +97,7 @@ index 0000000..fbdffe1
 +	memset(&recCodeBits[page << 7], 0, 128);
 +	recPageCode[page] = 0;
 +	REC_STAT(4, 1);
++	recDiag[D_INVALID]++;
 +}
 +
 +static void recInvalidateAll(void)
@@ -521,6 +535,7 @@ index 0000000..fbdffe1
 +			recShadow[w] = codes[k];
 +		}
 +	REC_STAT(0, 1); REC_STAT(1, n); REC_STAT(5, recModLen);
++	recDiag[D_BLOCKS]++; recDiag[D_BYTES] += recModLen;
 +	return idx;
 +}
 +
@@ -555,14 +570,22 @@ index 0000000..fbdffe1
 +			if (visits + 1 < REC_HOT || !budgetLeft) {
 +				if (visits + 1 < REC_HOT) *slot = REC_COUNT | (visits + 1);
 +				recInterpBlock(regs);
++				recDiag[D_INTERP]++;
 +				continue;
 +			}
-+			e = *slot = recCompile(regs->pc);
++			{
++				double t0 = emscripten_get_now();
++				e = *slot = recCompile(regs->pc);
++				double us = (emscripten_get_now() - t0) * 1000;
++				recDiag[D_COMPILE_US] += (u32)(us + 0.5);
++				if ((u32)(us / 100) > recDiag[D_BLOCK_MAX]) recDiag[D_BLOCK_MAX] = (u32)(us / 100);
++			}
 +			if ((regs->pc & 0x1fffffff) < 0x800000) recPageCode[(regs->pc & 0x1fffff) >> 12] = 1;
-+			if (emscripten_get_now() > budgetEnd) budgetLeft = 0;
++			if (emscripten_get_now() > budgetEnd) { budgetLeft = 0; recDiag[D_BUDGET]++; }
 +		}
-+		if (e == REC_BAIL) { REC_STAT(3, 1); recStepInterp(regs); continue; }
++		if (e == REC_BAIL) { REC_STAT(3, 1); recDiag[D_BAIL]++; recStepInterp(regs); continue; }
 +		REC_STAT(2, 1);
++		recDiag[D_RUN]++;
 +		((void (*)(void))(uintptr_t)e)();
 +	}
 +}
