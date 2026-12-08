@@ -1,0 +1,154 @@
+# EmuX: bối cảnh cho AI làm tiếp
+
+Tệp này tóm tắt những gì đã làm và đã quyết định từ ngày 2026-12-05 đến 2026-12-08, để AI khác (hoặc một phiên mới) làm tiếp mà không cần đọc lại cuộc trò chuyện cũ.
+Kỹ thuật sâu về recompiler PS1 nằm ở [`.github/wasmrec/README.md`](../.github/wasmrec/README.md). Tệp này không lặp lại phần đó.
+
+Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.94`, commit `a01b4c4`.
+
+---
+
+## 1. Dự án và cách làm việc
+
+- **EmuX:** trình giả lập chạy trên web, dạng PWA. Bản chạy thật ở `emux.io.vn`, phục vụ từ thư mục `docs/`.
+  - `docs/` do `build.sh` sinh ra: script này tăng phiên bản `EmuX_x.xx` trong `sw.js`, chép mã nguồn sang `docs/` rồi nén JS/CSS/HTML.
+  - **Chỉ sửa trong `src/`, không sửa tay `docs/`.**
+  - `build.sh` bỏ qua `.agent`, `.github`, `station`, nên tệp này không bị đưa lên web.
+- **Bộ nén của `build.sh`:**
+  - Xoá mọi đoạn `//...` tới cuối dòng, rồi nối tất cả thành một dòng.
+  - Không viết `//` bên trong chuỗi hay template string, kể cả chú thích trong WGSL.
+  - Sau khi build, kiểm tra lại cú pháp: `node -e "require('vm').createScript(require('fs').readFileSync('docs/src/core/<f>.js','utf8'))"`.
+- **Người dùng:**
+  - Nói tiếng Việt, muốn câu trả lời ngắn gọn.
+  - Test trên iPhone 13 Pro (iOS 26), hay bật chế độ Tiết kiệm pin. Khi đó nhịp vẽ chỉ còn 30 lần mỗi giây.
+- **Quy tắc người dùng đã đặt:**
+  - Hỏi trước khi đổi tính năng của EmuX.
+  - Build và đẩy thì được tự làm: tự chạy `build.sh`, commit, push `main`, chạy workflow core.
+  - Với tính năng mới, người dùng có lúc muốn test trước rồi mới build. Hỏi nếu không rõ.
+  - Không sửa ROM hay tệp gốc trong `~/Downloads`; chép ra chỗ khác rồi làm trên bản sao.
+  - Test xong trên iPhone hoặc Safari thì tự dừng các server thử: CDP, safaridriver, `serve_coep`.
+  - Không force-push.
+- **Chú thích code:** viết bằng tiếng Việt, theo phong cách đang có trong repo.
+
+## 2. Core và các nhánh build
+
+Có 3 bộ core, mỗi bộ do một workflow trong `.github/workflows/` build. Tất cả chạy bằng `workflow_dispatch` (chạy tay).
+
+| Nhánh core | Workflow | emsdk | Ghi chú |
+|---|---|---|---|
+| `stable` | `build-all-cores.yml` | 3.1.46 | Build lại cả 17 core, mất khoảng 25–35 phút vì FBNeo và MAME rất lâu |
+| `lated` | `build-all-cores-latest.yml` | bản mới nhất | Dùng `em++`, có thêm `GROWABLE_ARRAYBUFFERS=0` |
+| `test` | `build-core-test.yml` | 3.1.46 | Chỉ build các core đang thử. Hệ máy nào không có trên `test` thì EmuX lấy từ `stable` |
+
+- **Chạy workflow từ một nhánh khác `main`:**
+  - Lệnh: `gh workflow run build-core-test.yml --ref <nhánh>`.
+  - Cách này dùng được cấu hình thử mà không đụng `main`.
+- **Mã hash trong hộp đen:** là 4 ký tự cuối của commit trên nhánh đích (`git ls-remote origin test`), ví dụ `08ff`.
+- **Cấu hình PS1 hiện tại:**
+  - Giống hệt nhau ở cả 3 tệp yml: bản vá `retro/pcsx_wasmrec.patch` (bộ dịch phân tầng), pcsx_rearmed ghim ở commit `739260736b4d…`, và `BUILTIN_GPU=unai`.
+  - Giữ cấu hình PS1 trong 3 tệp giống nhau.
+- **Nhánh `test` hiện chứa bản 2 + unai có bộ đếm (`08ff`),** build từ nhánh `ps1-v2-unai`.
+  - Nếu chạy lại `build-core-test.yml` từ `main`, core test sẽ bị ghi đè thành bản phân tầng.
+  - Người dùng muốn giữ cả hai bản để test lâu dài.
+
+## 3. PS1: chuyện máy nóng (đã giải quyết)
+
+1. **Triệu chứng:** core PS1 làm iPhone ấm dần, còn FBNeo ép xung 200% thì không.
+2. **Đã thử:**
+   - Bộ dịch phân tầng + neon (`a0ea`): ấm.
+   - Bản 2 + unai (`ca49`): mát.
+   - Bản 3 + unai (`2459`): mát.
+   - Bộ dịch phân tầng + unai (`85c0`): "mát lạnh".
+3. **Kết luận:** thủ phạm là **bộ vẽ neon**, không phải bộ dịch. Đã chuyển cả 3 bộ core sang unai và đưa bộ dịch phân tầng lên `stable` và `lated`.
+   - Không quay lại dùng neon.
+   - Ghi chú cũ trong `wasmrec/README.md` nói đổi sang unai không giúp gì: đúng về thời gian xử lý mỗi khung, nhưng sai về nhiệt.
+4. **Phát hiện phụ:** thời gian core trong hộp đen **không phản ánh nhiệt**. Bản `85c0` vẫn tăng dần thời gian core mà máy lại mát. Màn hình chờ và cảnh trong trận cũng không so được với nhau.
+5. **Còn mở:**
+   - Bộ dịch phân tầng + unai chơi rất lâu vẫn hơi ấm lên; để yên thì mát.
+   - Hộp đen sau 12 phút chơi Worms:
+
+     | | Phân tầng | Bản 2 |
+     |---|---|---|
+     | WebAssembly sinh ra | ~41 MB (13,1 nghìn khối + 481 vùng) | ~8,9 MB (13,7 nghìn khối) |
+     | Thời gian core so với bản 2 | thấp hơn chỉ ~3–5% | — |
+
+   - Nghi do Safari phải dịch số WebAssembly đó sang mã máy ở luồng nền. Chưa chứng minh.
+   - Người dùng vẫn cần một bản mạnh cho cảnh đông, ví dụ Warcraft II nhiều AI bị lag, nên **không bỏ bộ dịch phân tầng**.
+   - Khi có dữ liệu Warcraft trên cả hai bản thì so lại.
+6. **Các nhánh thử:**
+   - `ps1-v2-unai`: bản vá `pcsx_wasmrec_v2.patch`, có `emux_rec_diag`.
+   - `ps1-v3-unai`: dịch theo vùng + biên dịch nền, tag `d7b8`.
+   - `ps1-tiered-unai`.
+   - Nhánh sao lưu cục bộ: `backup-before-squash-20261207`.
+
+## 4. Hộp đen (`src/core/cloud.js`)
+
+- **Nơi lưu:** gửi lên Cloudflare Worker `https://emux-cloud.hoangtuanson91.workers.dev`, mã `emux-blackbox`.
+  - Liệt kê: `GET /list/emux-blackbox`.
+  - Đọc: `GET /get/emux-blackbox/<phiên>_NNN.json`.
+- **Mã phiên:** dạng `20261208-081821-ftsb`, **theo giờ UTC**. Người dùng ở UTC+7, nên "15:18" ứng với `0818`.
+  - Mở lại app là sang phiên mới. Ghép các phiên liền nhau theo giờ.
+- **Khi nào gửi:** 10 phút một lần, và mỗi khi app bị ẩn.
+  - Dữ liệu chia thành nhiều tệp, mỗi tệp tối đa 250 mẫu.
+  - Tổng dữ liệu gửi bằng keepalive giữ dưới 60 KB.
+- **Mỗi giây ghi:** `time, avgMs, maxMs, frames, rafs, rafGapMs, audioMin, audioStarved, diag, renderMs, hitches, slowFrames, inputs, heapMb, probeUs`.
+  - `diag`: bộ đếm của bộ dịch PS1, đọc từ `Module._emux_rec_diag`. Tên các cột nằm trong `BB_DIAG`.
+  - `probeUs`: cứ 30 giây chơi lại chạy một phép tính cố định. Bỏ lần đầu (JIT chưa khởi động xong). Nếu số này tăng dần thì máy đang bị hạ xung vì nóng.
+- **Sự kiện:** load, settings (repo, bộ vẽ, tua nhanh, kích thước khung nhìn, tuỳ chọn core), `core|<tag>`, renderer, switchRenderer, turbo, orientation, pause/resume, hidden/visible, saveState/loadState, error/reject.
+- **Không đo được:**
+  - Nhiệt độ thật và pin.
+  - Thời gian GPU.
+  - Việc Safari dịch WebAssembly ở luồng nền.
+  - Hình vẽ sai.
+  - Độ trễ nút bấm.
+  - 10 phút cuối nếu Safari sập đột ngột.
+- **Cách làm việc với người dùng:** khi có lỗi, người dùng chỉ báo giờ (giờ Việt Nam) và tên game; AI tự tìm phiên rồi đọc quanh mốc đó.
+
+Đoạn đọc nhanh mỗi phút:
+```python
+import json, urllib.request, urllib.parse, statistics
+API='https://emux-cloud.hoangtuanson91.workers.dev'; UA={'User-Agent':'emux-blackbox-reader'}
+get=lambda p: json.loads(urllib.request.urlopen(urllib.request.Request(API+p,headers=UA),timeout=60).read())
+s='20261208-081821-ftsb'
+parts=sorted(o['Key'].split('/')[-1] for o in get('/list/emux-blackbox') if o['Key'].split('/')[-1].startswith(s))
+rows=[]; events=[]
+for p in parts:
+    d=get('/get/emux-blackbox/'+urllib.parse.quote(p)); rows+=[dict(zip(d['fields'],x)) for x in d['samples']]; events+=d.get('events',[])
+# gom theo phút: (r['time']-rows[0]['time'])//60, bỏ các mẫu frames == 0 (đang pause hoặc app bị ẩn)
+```
+
+## 5. Shader `src/core/video/wful.js`
+
+- **Nền:** CRT kiểu crt-lottes, chạy trên WebGPU, vẽ ở độ phân giải thật của màn hình.
+- **Đã thử các kiểu khác:** lưới LCD, điểm ảnh sắc nét, CRT sọc dọc + glow, chỉ vạch quét. Người dùng thấy **bản hiện tại vẫn đẹp nhất**.
+- **Chỉnh ở mức 3 (đã lên ở `EmuX_9.93`):**
+  - Mỗi điểm chỉ lấy 2 dòng gần nhất thay vì 3.
+  - `HARD_SCAN` đổi từ -8 thành -10, sáng bù `BRIGHT = 1.06`.
+  - `sd` tính sẵn trên CPU (uniform 32 byte).
+- **Phát hiện chưa xử lý:**
+  - Các máy console (PS1, SNES…) đang dùng bộ chỉnh màu GBA (`COLOR_OTHER`), nên hình tối và nhạt hơn.
+  - Người dùng chưa quyết định có đổi không.
+
+## 6. Việc đã gác lại (đừng làm lại khi chưa được yêu cầu)
+
+- **N-Gage qua EKA2L1:**
+  - Đã dịch được sang wasm, cả 49 thư viện đều biên dịch xong.
+  - Gác lại vì:
+    - quá nặng, chỉ có trình thông dịch dyncom;
+    - còn thiếu EGL/WebGL2, âm thanh Web Audio, pthreads;
+    - firmware không khớp: người dùng có firmware N-Gage QD, còn bản game Worms World Party là gói N-Gage 2.0 cho Symbian 9.
+  - Các sửa lỗi lúc dịch chỉ nằm ở thư mục tạm, đã mất.
+- **Rewind (tua lại):**
+  - Bản mẫu (10 giây lưu một lần, giữ 30 bản, giữ góc dưới trái 2 giây để tua) nằm trong `git stash` với tên `rewind 10s prototype (chưa dùng)`.
+  - Người dùng thấy 10 giây quá thưa, không giống rewind thật.
+- **PS1 Lite (tắt bớt cho game 2D):** các tuỳ chọn core nhẹ đã có trong `loader.js`. Phần còn lại không đáng làm.
+- **PSXRecomp (dịch tĩnh game PS1 sang C):** phải làm riêng cho từng game, tốn nhiều tuần, và bản web chưa được đưa vào mã chính. Không khả thi cho Worms lúc này.
+
+## 7. Các việc từ ngày 2026-12-05 đến 2026-12-07 (trước đợt trên)
+
+- `36b375b`: core J2ME, dùng tệp `.j2w`.
+- `5d659a0`: Virtual Boy (Beetle VB, `NEED_BPP=16`).
+- `42c753f`:
+  - Tăng tốc PS1: bỏ qua vòng chờ, rồi bộ dịch MIPS sang WebAssembly. Xem `wasmrec/README.md`.
+  - Thêm hộp đen lần đầu.
+  - Sửa vòng lặp game.
+- `f8f3926`: ghim pcsx_rearmed ở commit đã kiểm chứng (22/22 mốc giống hệt trình thông dịch).
