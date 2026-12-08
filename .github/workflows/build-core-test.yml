@@ -26,9 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         core:
+          # Bộ vẽ unai thay neon: neon làm iPhone nóng dần, unai mát (đo 12/2026)
           # PS1 dịch code MIPS sang WebAssembly lúc chạy + bỏ qua vòng chờ rỗi (retro/pcsx_wasmrec.patch, đã gồm pcsx_idle_skip.patch)
           # pcsx_rearmed ghim ở commit đã kiểm chứng với bản vá (22/22 mốc, bản 3563); muốn nâng thì kiểm chứng lại rồi mới đổi sha
-          - {id: ps1,      repo: pcsx_rearmed,      make: "-f Makefile.libretro DYNAREC=\"\"", zlib: 1, patch: "git apply $GITHUB_WORKSPACE/emux/.github/workflows/retro/pcsx_wasmrec.patch", fetch: "git clone --recursive https://github.com/libretro/pcsx_rearmed.git libretro-super/libretro-pcsx_rearmed && git -C libretro-super/libretro-pcsx_rearmed checkout -q 739260736b4d6ab22921ffd2391762476199c434 && git -C libretro-super/libretro-pcsx_rearmed submodule update --init --recursive"}
+          - {id: ps1,      repo: pcsx_rearmed,      make: "-f Makefile.libretro DYNAREC=\"\" BUILTIN_GPU=unai", zlib: 1, patch: "git apply $GITHUB_WORKSPACE/emux/.github/workflows/retro/pcsx_wasmrec.patch", fetch: "git clone --recursive https://github.com/libretro/pcsx_rearmed.git libretro-super/libretro-pcsx_rearmed && git -C libretro-super/libretro-pcsx_rearmed checkout -q 739260736b4d6ab22921ffd2391762476199c434 && git -C libretro-super/libretro-pcsx_rearmed submodule update --init --recursive"}
     steps:
       - uses: actions/checkout@v4
         with:
