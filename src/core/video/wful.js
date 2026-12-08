@@ -8,9 +8,8 @@
 // sáng bù 1.06 để không tối đi. Độ sắc mép ngang (sd) tính sẵn trên CPU.
 // Màu theo máy như SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, se_get_lcd_info): GBA và GBC có bộ chỉnh màu riêng, đọc màu 5-bit
 // nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
-// Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': tự viết theo ý tưởng của crt-royale (không chép code):
-// tia quét béo ra ở chỗ sáng, mảnh ở chỗ tối; mặt nạ sọc dọc RGB. Không có quầng sáng (người dùng thấy chói nên đã bỏ).
-// Độ rộng tia tính một lần mỗi dòng theo kênh sáng nhất (không tách 3 kênh): GPU còn ~1,4 lần CRT, hình gần như không đổi.
+// Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': y hệt CRT nhưng thay mặt nạ chấm chéo bằng sọc dọc RGB
+// kiểu Trinitron như crt-royale (người dùng thích kiểu sọc này); nặng ngang CRT.
 // Hoặc 'guest': tự viết theo phong cách crt-guest-advanced (không chép code), tắt hết hiệu ứng mờ: tia quét đầu phẳng
 // (super-gaussian, exp(-x^4)) béo ra theo độ sáng, mặt nạ slot (sọc RGB, các ô so le cách nhau một dòng tối), chỗ rất sáng
 // giảm mặt nạ để không bị tối. GPU ~1,5 lần CRT.
@@ -91,21 +90,17 @@ const crtSource = `
     }
 `;
 const royaleSource = `
-    const SIG_MIN = 0.24;
-    const SIG_MAX = 0.48;
     const MASK = 0.45;
-    fn beam(c: vec3f, d: f32) -> vec3f {
-        let sig = mix(SIG_MIN, SIG_MAX, sqrt(clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0)));
-        return c * (exp(-0.5 * d * d / (sig * sig)) / (sig * 2.5066));
-    }
     @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
         let pos = position.xy / params.dst * params.src;
         let dy = 0.5 - fract(pos.y);
-        var c = beam(sharpRow(pos, -1, params.sd), dy - 1.0) + beam(sharpRow(pos, 0, params.sd), dy) + beam(sharpRow(pos, 1, params.sd), dy + 1.0);
+        let far = abs(dy) - 1.0;
+        var c = sharpRow(pos, 0, params.sd) * exp2(HARD_SCAN * dy * dy)
+              + sharpRow(pos, select(1, -1, dy > 0.0), params.sd) * exp2(HARD_SCAN * far * far);
         let k = u32(position.x) % 3u;
         var m = vec3f(1.0 - MASK);
         if (k == 0u) { m.r = 1.0; } else if (k == 1u) { m.g = 1.0; } else { m.b = 1.0; }
-        c *= m * (3.0 / (3.0 - 2.0 * MASK));
+        c *= m * (3.0 / (3.0 - 2.0 * MASK)) * BRIGHT;
         return vec4f(clamp(pow(max(c, vec3f(0.0)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0)), 1.0);
     }
 `;
