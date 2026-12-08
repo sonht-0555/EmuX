@@ -5,6 +5,8 @@ Kỹ thuật sâu về recompiler PS1 nằm ở [`.github/wasmrec/README.md`](..
 
 Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.94`, commit `a01b4c4`.
 
+Tệp này chỉ ghi trạng thái hiện tại: khi có gì thay đổi thì sửa đè cho đúng. Lịch sử từng việc, kể cả việc thất bại, ghi ở [log.md](log.md), mỗi việc một dòng.
+
 ---
 
 ## 1. Dự án và cách làm việc

@@ -1,5 +1,5 @@
 OUT_DIR="docs"
-EXCLUDE_LIST=(".git" ".agent" ".vscode" ".github" "build.sh" "station" "$OUT_DIR")
+EXCLUDE_LIST=(".git" ".agent" ".vscode" ".github" "build.sh" "station" "CLAUDE.md" "$OUT_DIR")
 if [ -f "sw.js" ]; then
     perl -i -pe "s/EmuX_(\d+\.\d+)/\"EmuX_\" . sprintf('%.2f', \$1 + 0.01)/e" sw.js
     VERSIONS=$(grep -o "EmuX_[0-9][0-9.]*" sw.js | head -1)

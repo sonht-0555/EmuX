@@ -1,0 +1,30 @@
+# Nhật ký EmuX
+
+Mỗi dòng ghi một việc, mới nhất ở trên cùng.
+Ghi cả việc thành công lẫn việc thất bại hay bỏ dở, kèm lý do và đầu mối để làm tiếp.
+Trạng thái hiện tại của dự án nằm ở [context.md](context.md).
+
+Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có thể làm tiếp · `?` câu hỏi còn mở
+
+Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
+
+```
+2026-12-08 | ✓ | agent    | thêm context.md + log.md + CLAUDE.md: quy ước ghi nhật ký mỗi lần cập nhật | 29f08bb
+2026-12-08 | ✓ | blackbox | thêm phép đo hạ xung (probeUs/30s), số lần bấm, renderMs, hitches, slowFrames, heapMb, sự kiện settings/turbo/renderer/orientation; gửi 10 phút/lần, chia tệp ≤250 mẫu dưới hạn mức keepalive | a01b4c4, EmuX_9.94
+2026-12-08 | ✓ | shader   | wful mức 3: lấy 2 dòng thay 3, HARD_SCAN -10, BRIGHT 1.06, sd tính trên CPU | d909994, EmuX_9.93
+2026-12-08 | ✗ | shader   | thử lưới LCD / điểm ảnh sắc nét / CRT sọc dọc+glow / chỉ vạch quét: người dùng chọn giữ CRT lottes | —
+2026-12-08 | ? | shader   | máy console đang dùng bộ màu GBA (COLOR_OTHER), hình tối và nhạt; chưa quyết có đổi không | —
+2026-12-08 | ✓ | ps1      | test = bản 2 + unai + emux_rec_diag (nhánh ps1-v2-unai); giữ song song với bản phân tầng để test lâu dài | 08ff
+2026-12-08 | ? | ps1      | phân tầng sinh ~41 MB WebAssembly / 12 phút, bản 2 ~8,9 MB, mà chỉ nhanh hơn 3–5%; nghi Safari dịch WebAssembly ở luồng nền gây ấm khi chơi lâu. Chờ đo Warcraft II (cảnh đông AI) | 936b vs 08ff
+2026-12-08 | ✓ | ps1      | đưa bộ dịch phân tầng + unai lên stable và lated (cấu hình giống bản test) | a9cd0b7
+2026-12-08 | ✓ | ps1      | đổi bộ vẽ neon → unai ở cả 3 yml: neon là thủ phạm làm iPhone nóng (phân tầng+neon ấm, phân tầng+unai mát lạnh) | 9f2ca8a
+2026-12-08 | ✗ | ps1      | ms core trong hộp đen không phản ánh nhiệt; màn hình chờ và cảnh trong trận không so được với nhau | —
+2026-12-07 | ✗ | ps1      | PS1 Lite (bản siêu nhẹ cho game 2D): tuỳ chọn core nhẹ đã có trong loader.js, phần còn lại không đáng làm | —
+2026-12-07 | ✗ | ps1      | PSXRecomp (dịch tĩnh sang C): phải làm riêng từng game, mất nhiều tuần, bản web chưa vào mã chính | —
+2026-12-07 | ~ | rewind   | bản mẫu 10 giây lưu một lần, giữ góc dưới trái 2 giây để tua; người dùng thấy quá thưa. Nằm ở git stash "rewind 10s prototype" | stash@{0}
+2026-12-07 | ~ | ngage    | EKA2L1 dịch được sang wasm (49 thư viện); gác vì quá nặng (chỉ có dyncom), thiếu EGL/WebGL2/âm thanh/pthreads, firmware QD không khớp với game N-Gage 2.0 | —
+2026-12-07 | ✓ | ps1      | ghim pcsx_rearmed ở commit đã kiểm chứng (22/22 mốc giống trình thông dịch) | f8f3926
+2026-12-07 | ✓ | ps1      | bỏ qua vòng chờ + bộ dịch MIPS→WebAssembly (xem .github/wasmrec/README.md), hộp đen bản đầu, sửa vòng lặp game | 42c753f
+2026-12-05 | ✓ | j2me     | core J2ME (.j2w) | 36b375b
+2026-12-01 | ✓ | vb       | Virtual Boy (Beetle VB, NEED_BPP=16) | 5d659a0
+```
