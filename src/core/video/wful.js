@@ -4,19 +4,22 @@
 // không bloom. Bề ngang lấy mép sắc: đúng phần diện tích che phủ, trộn trên ánh sáng thật (gamma 2.2).
 // Hai lượt: lượt "prep" chỉnh màu và đổi sang ánh sáng thật cho mỗi điểm ảnh gốc đúng một lần (texture rgba16float cỡ game),
 // lượt CRT chỉ đọc lại kết quả đó; trước đây mỗi điểm ảnh màn hình tính lại 6 lần (~57 phép pow), giờ còn 3.
+// Lượt CRT đọc 2 dòng gần nhất (4 lần đọc texture): dòng thứ ba chỉ góp tối đa 2^-10 nên bỏ. Tia quét mảnh (-10) cho nét hơn,
+// sáng bù 1.06 để không tối đi. Độ sắc mép ngang (sd) tính sẵn trên CPU.
 // Màu theo máy như SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, se_get_lcd_info): GBA và GBC có bộ chỉnh màu riêng, đọc màu 5-bit
 // nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
 let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
 let screens = [], resizeObserver;
-const UNIFORM_SIZE = 24;
+const UNIFORM_SIZE = 32;
 const COLOR_NONE = 0, COLOR_GBA = 1, COLOR_GBC = 2, COLOR_OTHER = 3;
 const shaderSource = `
-    struct Params { src: vec2f, dst: vec2f, is32: u32, profile: u32 };
+    struct Params { src: vec2f, dst: vec2f, is32: u32, profile: u32, sd: f32 };
     @group(0) @binding(0) var<uniform> params: Params;
     @group(0) @binding(1) var texture32: texture_2d<f32>;
     @group(0) @binding(2) var texture16: texture_2d<u32>;
     @group(0) @binding(3) var linTex: texture_2d<f32>;
-    const HARD_SCAN = -8.0;
+    const HARD_SCAN = -10.0;
+    const BRIGHT = 1.06;
     const MASK_DARK = 0.65;
     const MASK_LIGHT = 1.5;
     @vertex fn vs(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
@@ -49,9 +52,6 @@ const shaderSource = `
         }
         return c;
     }
-    fn gaus(pos: f32, scale: f32) -> f32 {
-        return exp2(scale * pos * pos);
-    }
     // lượt prep: một điểm ảnh gốc -> màu đã chỉnh, ở ánh sáng thật
     @fragment fn fsPrep(@builtin(position) position: vec4f) -> @location(0) vec4f {
         return vec4f(pow(texel(vec2i(position.xy)), vec3f(2.2)), 1.0);
@@ -73,13 +73,11 @@ const shaderSource = `
     }
     @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
         let pos = position.xy / params.dst * params.src;
-        var sd = params.src.x / params.dst.x;
-        if (fract(params.dst.x / params.src.x) * params.src.x < 0.001) { sd = 0.001; }
         let dy = 0.5 - fract(pos.y);
-        var c = sharpRow(pos, -1, sd) * gaus(dy - 1.0, HARD_SCAN)
-              + sharpRow(pos, 0, sd) * gaus(dy, HARD_SCAN)
-              + sharpRow(pos, 1, sd) * gaus(dy + 1.0, HARD_SCAN);
-        c *= shadowMask(position.xy);
+        let far = abs(dy) - 1.0;
+        var c = sharpRow(pos, 0, params.sd) * exp2(HARD_SCAN * dy * dy)
+              + sharpRow(pos, select(1, -1, dy > 0.0), params.sd) * exp2(HARD_SCAN * far * far);
+        c *= shadowMask(position.xy) * BRIGHT;
         return vec4f(clamp(pow(max(c, vec3f(0.0)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0)), 1.0);
     }
 `;
@@ -136,6 +134,8 @@ function writeParams(screen) {
     floats[0] = screen.srcW; floats[1] = screen.srcH; floats[2] = screen.outW; floats[3] = screen.outH;
     uints[4] = screen.is32 ? 1 : 0;
     uints[5] = colorProfile();
+    // phóng đúng số nguyên thì mép ngang cứng hẳn, còn lại làm mịn đúng một điểm màn hình
+    floats[6] = Number.isInteger(screen.outW / screen.srcW) ? 0.001 : screen.srcW / screen.outW;
     gpuQueue.writeBuffer(screen.uniform, 0, data);
 }
 // ===== fitCanvas =====
