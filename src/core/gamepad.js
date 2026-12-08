@@ -11,7 +11,7 @@ window.addEventListener('gamepaddisconnected', function () {hasGamepad = false; 
 window.onkeydown = function (e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     var id = KEYS[e.key];
-    if (id !== undefined) {keyMask |= (1 << id); e.preventDefault();}
+    if (id !== undefined) {if (!e.repeat) blackboxInput(); keyMask |= (1 << id); e.preventDefault();}
     if (audioContext?.state !== 'running') {audioContext?.resume();}
 };
 window.onkeyup = function (e) {
@@ -41,6 +41,7 @@ function pollPads() {
         }
     }
     hasGamepad = found;
+    if (mask & ~padMask) blackboxInput();
     padMask = mask;
 }
 // ===== input_poll_cb =====
@@ -52,6 +53,7 @@ function input_poll_cb() {
 function buttonPress(button) {
     var id = buttonMap[button];
     if (id !== undefined) touchMask |= (1 << id);
+    blackboxInput();
     b = PICO_M[id]; if (window.pico8_buttons && b) pico8_buttons[0] |= b; //pico8
     if (audioContext?.state !== 'running') {audioContext?.resume();}
 }

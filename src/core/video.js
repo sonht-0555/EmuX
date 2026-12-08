@@ -15,13 +15,16 @@ function video_cb(pointer, width, height, pitch) {
     }
     if (renderFunction) {
         if (window.Perf) window.Perf.beginGpu();
+        const start = performance.now();
         const result = renderFunction(pointer, width, height, pitch);
+        blackboxRender(performance.now() - start);
         if (window.Perf) window.Perf.endGpu();
         return result;
     }
     if (rendererReady) return;
     rendererReady = true;
     scriptName = local('render') || 'wgpu';
+    blackboxEvent('renderer', scriptName);
     const script = document.createElement('script');
     script.src = `./src/core/video/${scriptName}.js`;
     script.onload = () => {
@@ -34,6 +37,7 @@ function video_cb(pointer, width, height, pitch) {
 function switchRenderer() {
     const list = ['w2d', 'wgl', 'wgpu', 'wful'], next = list[(list.indexOf(local('render')) + 1) % list.length];
     local('render', next);
+    blackboxEvent('switchRenderer', next);
     switch0.textContent = next;
     window._loadDelay = (window._loadDelay || 0) + 1000;
 }

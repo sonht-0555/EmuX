@@ -123,6 +123,8 @@ async function initCore(romFile) {
     // PS1 (chỉ chơi game 2D): vars tắt giả lập cache lệnh, vang và làm mượt tiếng, dithering để nhẹ CPU; xung CPU để auto
     // testVars: tuỳ chọn core chỉ bật khi đang chọn Test (FBNeo: ép xung 68000 200% cho đỡ chậm ở cảnh đông quái/boss)
     activeVars = {...(config.vars || {}), ...(config.testVars && coreBranch() === 'test' ? config.testVars : {})};
+    blackboxEvent('settings', JSON.stringify({repo: coreBranch(), render: local('render') || 'wgpu', turbo: window._turbo || 1,
+        view: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, vars: activeVars}));
     updateButtons(config.btns);
     const isMame = config.isMame, isFbneo = config.isFbneo, isNDS = config.isNDS;
     // Disc-based cores read the game from the MEMFS path, so a second copy in the wasm heap is wasted.

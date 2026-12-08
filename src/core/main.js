@@ -193,6 +193,7 @@ async function transGame() {
 // ===== toggleTurbo =====
 function toggleTurbo() {
     window._turbo = (window._turbo === 1.0 || !window._turbo) ? 2.0 : 1.0;
+    blackboxEvent('turbo', window._turbo);
     message(window._turbo === 2.0 ? "#fast_" : "#normal_");
 }
 // ===== rebootGame =====
