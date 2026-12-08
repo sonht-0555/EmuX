@@ -3,7 +3,7 @@
 Tệp này tóm tắt những gì đã làm và đã quyết định từ ngày 2026-12-05 đến 2026-12-08, để AI khác (hoặc một phiên mới) làm tiếp mà không cần đọc lại cuộc trò chuyện cũ.
 Kỹ thuật sâu về recompiler PS1 nằm ở [`.github/wasmrec/README.md`](../.github/wasmrec/README.md). Tệp này không lặp lại phần đó.
 
-Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.96`.
+Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.97`.
 
 Tệp này chỉ ghi trạng thái hiện tại: khi có gì thay đổi thì sửa đè cho đúng. Lịch sử từng việc, kể cả việc thất bại, ghi ở [log.md](log.md), mỗi việc một dòng.
 
@@ -128,8 +128,8 @@ for p in parts:
   - `sd` tính sẵn trên CPU (uniform 32 byte).
 - **Chọn shader (từ `EmuX_9.95`):** menu Cài đặt có nhóm *Shader.* (CRT / Royale), lưu ở `local('shader')`.
   - Chọn shader thì tự chuyển sang bộ vẽ `wful`. Có hiệu lực từ lần mở game sau.
-  - Royale tự viết (không chép code GPL): tia quét đổi độ rộng theo độ sáng (3 dòng), mặt nạ sọc dọc RGB. Đã bỏ quầng sáng vì người dùng thấy chói.
-  - GPU nặng hơn CRT khoảng 2,1 lần (Mac: 0,26 so với 0,125 ms). Chưa rõ trên iPhone có làm máy ấm không.
+  - Royale tự viết (không chép code GPL): tia quét đổi độ rộng theo kênh sáng nhất (3 dòng, một độ rộng mỗi dòng), mặt nạ sọc dọc RGB. Đã bỏ quầng sáng vì người dùng thấy chói.
+  - GPU nặng hơn CRT khoảng 1,4 lần (Mac: 0,178 so với 0,126 ms). Chưa rõ trên iPhone có làm máy ấm không.
 - **Phát hiện chưa xử lý:**
   - Các máy console (PS1, SNES…) đang dùng bộ chỉnh màu GBA (`COLOR_OTHER`), nên hình tối và nhạt hơn.
   - Người dùng chưa quyết định có đổi không.

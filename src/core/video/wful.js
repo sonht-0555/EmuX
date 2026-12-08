@@ -10,6 +10,7 @@
 // nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
 // Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': tự viết theo ý tưởng của crt-royale (không chép code):
 // tia quét béo ra ở chỗ sáng, mảnh ở chỗ tối; mặt nạ sọc dọc RGB. Không có quầng sáng (người dùng thấy chói nên đã bỏ).
+// Độ rộng tia tính một lần mỗi dòng theo kênh sáng nhất (không tách 3 kênh): GPU còn ~1,4 lần CRT, hình gần như không đổi.
 let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
 const isRoyale = local('shader') === 'royale';
 let screens = [], resizeObserver;
@@ -91,8 +92,8 @@ const royaleSource = `
     const SIG_MAX = 0.48;
     const MASK = 0.45;
     fn beam(c: vec3f, d: f32) -> vec3f {
-        let sig = mix(vec3f(SIG_MIN), vec3f(SIG_MAX), sqrt(clamp(c, vec3f(0.0), vec3f(1.0))));
-        return c * exp(-0.5 * d * d / (sig * sig)) / (sig * 2.5066);
+        let sig = mix(SIG_MIN, SIG_MAX, sqrt(clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0)));
+        return c * (exp(-0.5 * d * d / (sig * sig)) / (sig * 2.5066));
     }
     @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
         let pos = position.xy / params.dst * params.src;
