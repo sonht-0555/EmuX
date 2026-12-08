@@ -9,9 +9,8 @@
 // Màu theo máy như SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, se_get_lcd_info): GBA và GBC có bộ chỉnh màu riêng, đọc màu 5-bit
 // nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
 // Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': tự viết theo ý tưởng của crt-royale (không chép code):
-// tia quét béo ra ở chỗ sáng, mảnh ở chỗ tối; mặt nạ sọc dọc RGB; quầng sáng từ ảnh làm mờ ngay ở độ phân giải gốc của game
-// (2 lượt 9 điểm, rất rẻ). GPU nặng hơn CRT khoảng 2,4 lần.
-let gpuDevice, gpuQueue, renderPipeline, prepPipeline, blurPipelines = null, bloomSampler, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
+// tia quét béo ra ở chỗ sáng, mảnh ở chỗ tối; mặt nạ sọc dọc RGB. Không có quầng sáng (người dùng thấy chói nên đã bỏ).
+let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
 const isRoyale = local('shader') === 'royale';
 let screens = [], resizeObserver;
 const UNIFORM_SIZE = 32;
@@ -88,30 +87,9 @@ const crtSource = `
     }
 `;
 const royaleSource = `
-    @group(0) @binding(4) var bloomTex: texture_2d<f32>;
-    @group(0) @binding(5) var bloomSampler: sampler;
-    @group(0) @binding(6) var blurSrc: texture_2d<f32>;
     const SIG_MIN = 0.24;
     const SIG_MAX = 0.48;
     const MASK = 0.45;
-    const HALATION = 0.10;
-    const BLOOM = 0.25;
-    fn blur(p: vec2i, d: vec2i) -> vec3f {
-        let w = array<f32, 5>(0.2496, 0.1924, 0.0881, 0.0240, 0.0039);
-        let top = vec2i(params.src) - 1;
-        var c = textureLoad(blurSrc, clamp(p, vec2i(0), top), 0).rgb * w[0];
-        for (var i = 1; i < 5; i++) {
-            c += textureLoad(blurSrc, clamp(p + d * i, vec2i(0), top), 0).rgb * w[i];
-            c += textureLoad(blurSrc, clamp(p - d * i, vec2i(0), top), 0).rgb * w[i];
-        }
-        return c;
-    }
-    @fragment fn fsBlurH(@builtin(position) position: vec4f) -> @location(0) vec4f {
-        return vec4f(blur(vec2i(position.xy), vec2i(1, 0)), 1.0);
-    }
-    @fragment fn fsBlurV(@builtin(position) position: vec4f) -> @location(0) vec4f {
-        return vec4f(blur(vec2i(position.xy), vec2i(0, 1)), 1.0);
-    }
     fn beam(c: vec3f, d: f32) -> vec3f {
         let sig = mix(vec3f(SIG_MIN), vec3f(SIG_MAX), sqrt(clamp(c, vec3f(0.0), vec3f(1.0))));
         return c * exp(-0.5 * d * d / (sig * sig)) / (sig * 2.5066);
@@ -124,8 +102,6 @@ const royaleSource = `
         var m = vec3f(1.0 - MASK);
         if (k == 0u) { m.r = 1.0; } else if (k == 1u) { m.g = 1.0; } else { m.b = 1.0; }
         c *= m * (3.0 / (3.0 - 2.0 * MASK));
-        let glow = textureSampleLevel(bloomTex, bloomSampler, pos / params.src, 0.0).rgb;
-        c = c * (1.0 - HALATION) + glow * (HALATION + BLOOM * dot(glow, vec3f(0.3, 0.6, 0.1)));
         return vec4f(clamp(pow(max(c, vec3f(0.0)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0)), 1.0);
     }
 `;
@@ -160,15 +136,6 @@ async function initGPU(canvasList) {
         fragment: {module: shaderModule, entryPoint: 'fsPrep', targets: [{format: 'rgba16float'}]},
         primitive: {topology: 'triangle-list'}
     });
-    if (isRoyale) {
-        blurPipelines = ['fsBlurH', 'fsBlurV'].map(entryPoint => gpuDevice.createRenderPipeline({
-            layout: 'auto',
-            vertex: {module: shaderModule, entryPoint: 'vs'},
-            fragment: {module: shaderModule, entryPoint, targets: [{format: 'rgba16float'}]},
-            primitive: {topology: 'triangle-list'}
-        }));
-        bloomSampler = gpuDevice.createSampler({magFilter: 'linear', minFilter: 'linear'});
-    }
     // màu đã xử lý trong shader, tắt filter CSS ([fil]) để không bị áp chồng
     canvasList.forEach(element => element.style.filter = 'none');
     resizeObserver = new ResizeObserver(redrawResized);
@@ -181,7 +148,7 @@ function createScreen(canvas) {
     context.configure({device: gpuDevice, format: canvasFormat, alphaMode: 'opaque'});
     resizeObserver.observe(canvas);
     return {
-        canvas, context, texture: null, linear: null, blurTemp: null, bloom: null, blurGroups: null, bindGroup: null, prepGroup: null, lastPtr: 0, lastView: null,
+        canvas, context, texture: null, linear: null, bindGroup: null, prepGroup: null, lastPtr: 0, lastView: null,
         uniform: gpuDevice.createBuffer({size: UNIFORM_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST}),
         srcW: 0, srcH: 0, outW: 0, outH: 0, is32: true, pitch: 0, hasFrame: false
     };
@@ -213,8 +180,6 @@ function setupScreen(screen, width, height, is32BitFormat, byteSize) {
     screen.srcW = width; screen.srcH = height; screen.is32 = is32BitFormat; screen.hasFrame = false;
     screen.texture?.destroy();
     screen.linear?.destroy();
-    screen.blurTemp?.destroy();
-    screen.bloom?.destroy();
     screen.texture = gpuDevice.createTexture({
         size: [width, height, 1],
         format: is32BitFormat ? 'rgba8unorm' : 'r16uint',
@@ -234,26 +199,13 @@ function setupScreen(screen, width, height, is32BitFormat, byteSize) {
             {binding: 2, resource: (is32BitFormat ? dummyTexture : screen.texture).createView()}
         ]
     });
-    const drawEntries = [
-        {binding: 0, resource: {buffer: screen.uniform}},
-        {binding: 3, resource: screen.linear.createView()}
-    ];
-    // royale: ảnh làm mờ cỡ game, ngang (linear -> blurTemp) rồi dọc (blurTemp -> bloom)
-    if (isRoyale) {
-        const makeTexture = () => gpuDevice.createTexture({
-            size: [width, height, 1],
-            format: 'rgba16float',
-            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
-        });
-        screen.blurTemp = makeTexture();
-        screen.bloom = makeTexture();
-        screen.blurGroups = [screen.linear, screen.blurTemp].map((source, index) => gpuDevice.createBindGroup({
-            layout: blurPipelines[index].getBindGroupLayout(0),
-            entries: [{binding: 0, resource: {buffer: screen.uniform}}, {binding: 6, resource: source.createView()}]
-        }));
-        drawEntries.push({binding: 4, resource: screen.bloom.createView()}, {binding: 5, resource: bloomSampler});
-    }
-    screen.bindGroup = gpuDevice.createBindGroup({layout: renderPipeline.getBindGroupLayout(0), entries: drawEntries});
+    screen.bindGroup = gpuDevice.createBindGroup({
+        layout: renderPipeline.getBindGroupLayout(0),
+        entries: [
+            {binding: 0, resource: {buffer: screen.uniform}},
+            {binding: 3, resource: screen.linear.createView()}
+        ]
+    });
     if (screen.lastPtr) Module._free(screen.lastPtr);
     screen.lastPtr = Module._malloc(byteSize);
     screen.lastView = null;
@@ -276,22 +228,15 @@ function recordDraw(screen, encoder) {
     pass.draw(3);
     pass.end();
 }
-// ===== recordPass =====
-function recordPass(encoder, target, pipeline, bindGroup) {
-    const pass = encoder.beginRenderPass({
-        colorAttachments: [{view: target.createView(), loadOp: 'clear', storeOp: 'store'}]
-    });
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bindGroup);
-    pass.draw(3);
-    pass.end();
-}
 // ===== recordPrep =====
 function recordPrep(screen, encoder) {
-    recordPass(encoder, screen.linear, prepPipeline, screen.prepGroup);
-    if (!isRoyale) return;
-    recordPass(encoder, screen.blurTemp, blurPipelines[0], screen.blurGroups[0]);
-    recordPass(encoder, screen.bloom, blurPipelines[1], screen.blurGroups[1]);
+    const pass = encoder.beginRenderPass({
+        colorAttachments: [{view: screen.linear.createView(), loadOp: 'clear', storeOp: 'store'}]
+    });
+    pass.setPipeline(prepPipeline);
+    pass.setBindGroup(0, screen.prepGroup);
+    pass.draw(3);
+    pass.end();
 }
 // ===== redrawResized =====
 // Đổi kích thước canvas sẽ xoá trắng nó; game đang đứng hình thì không có khung mới, nên vẽ lại khung cuối.

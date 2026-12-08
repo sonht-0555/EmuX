@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-08 | ✓ | shader   | Royale bỏ quầng sáng (người dùng thấy chói) và bỏ luôn 2 lượt làm mờ; GPU Mac 0,26 so với CRT 0,125 ms (~2,1 lần). Menu Shader thêm ô trống cho đủ 3 ô | EmuX_9.96
 2026-12-08 | ✓ | shader   | thêm shader Royale (tự viết theo ý tưởng crt-royale: tia quét đổi độ rộng theo độ sáng, sọc dọc RGB, quầng sáng làm mờ ở độ phân giải gốc), chọn ở menu Shader (CRT/Royale, tự chuyển sang bộ vẽ wful); GPU nặng hơn CRT ~2,4 lần (Mac 0,31 so với 0,13 ms). Chờ người dùng test nhiệt trên iPhone | EmuX_9.95
 2026-12-08 | ✓ | agent    | thêm context.md + log.md + CLAUDE.md: quy ước ghi nhật ký mỗi lần cập nhật | 29f08bb
 2026-12-08 | ✓ | blackbox | thêm phép đo hạ xung (probeUs/30s), số lần bấm, renderMs, hitches, slowFrames, heapMb, sự kiện settings/turbo/renderer/orientation; gửi 10 phút/lần, chia tệp ≤250 mẫu dưới hạn mức keepalive | a01b4c4, EmuX_9.94
