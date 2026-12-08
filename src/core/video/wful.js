@@ -11,8 +11,11 @@
 // Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': tự viết theo ý tưởng của crt-royale (không chép code):
 // tia quét béo ra ở chỗ sáng, mảnh ở chỗ tối; mặt nạ sọc dọc RGB. Không có quầng sáng (người dùng thấy chói nên đã bỏ).
 // Độ rộng tia tính một lần mỗi dòng theo kênh sáng nhất (không tách 3 kênh): GPU còn ~1,4 lần CRT, hình gần như không đổi.
+// Hoặc 'guest': tự viết theo phong cách crt-guest-advanced (không chép code), tắt hết hiệu ứng mờ: tia quét đầu phẳng
+// (super-gaussian, exp(-x^4)) béo ra theo độ sáng, mặt nạ slot (sọc RGB, các ô so le cách nhau một dòng tối), chỗ rất sáng
+// giảm mặt nạ để không bị tối. GPU ~1,5 lần CRT.
 let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitializing = null, cachedIsDirtyFn;
-const isRoyale = local('shader') === 'royale';
+const shaderMode = local('shader');
 let screens = [], resizeObserver;
 const UNIFORM_SIZE = 32;
 const COLOR_NONE = 0, COLOR_GBA = 1, COLOR_GBC = 2, COLOR_OTHER = 3;
@@ -106,7 +109,34 @@ const royaleSource = `
         return vec4f(clamp(pow(max(c, vec3f(0.0)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0)), 1.0);
     }
 `;
-const shaderSource = commonSource + (isRoyale ? royaleSource : crtSource);
+const guestSource = `
+    const G_MIN = 0.30;
+    const G_MAX = 0.50;
+    const MASK = 0.40;
+    const SLOT_DARK = 0.75;
+    fn beam(c: vec3f, d: f32) -> vec3f {
+        let sig = mix(G_MIN, G_MAX, sqrt(clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0)));
+        let x = d / sig;
+        let x2 = x * x;
+        return c * (exp(-x2 * x2) / (sig * 1.8128));
+    }
+    @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
+        let pos = position.xy / params.dst * params.src;
+        let dy = 0.5 - fract(pos.y);
+        var c = beam(sharpRow(pos, -1, params.sd), dy - 1.0) + beam(sharpRow(pos, 0, params.sd), dy) + beam(sharpRow(pos, 1, params.sd), dy + 1.0);
+        let px = vec2u(position.xy);
+        let k = px.x % 3u;
+        let ry = (px.y + select(0u, 2u, ((px.x / 3u) & 1u) == 1u)) % 4u;
+        var m = vec3f(1.0 - MASK);
+        if (k == 0u) { m.r = 1.0; } else if (k == 1u) { m.g = 1.0; } else { m.b = 1.0; }
+        if (ry == 0u) { m *= SLOT_DARK; }
+        let norm = 3.0 / (3.0 - 2.0 * MASK) / (0.25 * SLOT_DARK + 0.75);
+        let l = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
+        c = mix(c * m * norm, c * 1.1, 0.35 * l * l);
+        return vec4f(clamp(pow(max(c, vec3f(0.0)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0)), 1.0);
+    }
+`;
+const shaderSource = commonSource + ({royale: royaleSource, guest: guestSource}[shaderMode] || crtSource);
 // ===== colorProfile =====
 // Bộ màu theo cách SkyEmu chia máy; Game Boy đen trắng (.gb) chạy chung lõi gbc nhưng giữ màu gốc.
 function colorProfile() {
