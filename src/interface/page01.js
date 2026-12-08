@@ -255,6 +255,9 @@ const optionClick = text => ({
     'Lated': () => {local('core_repo', 'lated'); optionStyle('opti', 'lated', 'repo');},
     'Stable': () => {local('core_repo', 'stable'); optionStyle('opti', 'stable', 'repo');},
     'Test': () => {local('core_repo', 'test'); optionStyle('opti', 'test', 'repo');},
+    // shader chỉ có ở bộ vẽ wful, nên chọn shader thì chuyển luôn sang wful; có hiệu lực từ lần mở game sau
+    'CRT': () => {local('shader', 'crt'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'crt', 'shader');},
+    'Royale': () => {local('shader', 'royale'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'royale', 'shader');},
     'Sync': () => {local('core_audio', 'sync'); optionStyle('opti', 'sync', 'audio');},
     'Async': () => {local('core_audio', 'async'); optionStyle('opti', 'async', 'audio');},
     'Mute': () => {setMute(); optionStyle('opti', 'mute', 'audio');},
@@ -285,6 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
         view(libraryMode); verticalSetting(); initStore();
         clearOptionMarks('opti');
         optionStyle('opti', local('core_repo') || 'lated', 'repo');
+        optionStyle('opti', local('shader') || 'crt', 'shader');
         const audioMode = (local('core_audio') || 'sync');
         optionStyle('opti', audioMode.endsWith('_mute') ? 'mute' : audioMode, 'audio');
     }, 2000);
