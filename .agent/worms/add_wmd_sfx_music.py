@@ -12,13 +12,18 @@ Sound effects
   to soundobj+0x184+id*8 with sound id = line + 1 (speech lines are 96+). The game plays each line at its own rate.
 - SPU RAM: EFFECT.SND (271632 B) is uploaded right after the speech bank (biggest 232864 B), so the new data stays
   <= 271632 B; the file keeps its size (zero padded) and IDX end offset 271632.
-- Line meanings are not in the code (the play function 0x8004A9E4 is only reached through a vtable); the labels in
-  SFX are best guesses from duration / envelope / spectrum against the Worms Armageddon PC effect names.
-  Lines marked None keep the stock ADPCM bytes.
+- Line meanings are not in the code (the play function 0x8004A9E4 is only reached through a vtable). They come from a
+  runtime log (EmuX, Quick Match: poll the GAME sound object, vtable 0x80128504, 16 voices at obj+4+24*k, low 16 bits
+  of the first word = sound id) while each weapon was used; lines never heard are matched by duration / loop /
+  envelope ("guess" in SFX). Every line gets a W.M.D clip, the footsteps (91/92) included.
 - Every line keeps its stock duration ("plan F"); 4000/6000 Hz lines go to 8000 Hz. Explosions get 1.5x their
-  stock length when it still fits. Loudness follows the stock line RMS; when the stock peak would be exceeded the clip is soft-clipped (tanh, drive chosen to reach the stock RMS, at most 8x).
+  stock length and very short clicks a few times theirs (EXTEND) when it still fits. Loudness follows the stock line RMS; when the stock peak would be exceeded the clip is soft-clipped (tanh, drive chosen to reach the stock RMS, at most 8x).
 - ADPCM flags like the stock file: loop lines 0x06 on the first block, 0x02 inside, 0x03 on the last; one-shot lines
   0x01 on the last; every line is followed by a silent 0x07 block.
+
+Menu sounds
+- /SOUND/MENUSND.PSB = "SNDP", 9, data size 257376, 9 x (offset, rate), SPU ADPCM from byte 84 (one-shots, flags as
+  EFFECT). Rewritten in place with W.M.D Frontend/Fanfares clips (MENU), same rates and stock durations, zero padded.
 
 Music
 - SLUS 0x8001C8C8 play(track): file MUSIC\\MUSIC<track/9+1>.XA, CD-XA filter file 1, channel track%9 (-1 if track < 9).
@@ -43,106 +48,125 @@ WMD_DIR = '/Applications/WormsWMD.app/Wrapper/WormsWMD.app/Audio/Mobile'
 PSXAVENC = os.environ.get('PSXAVENC') or shutil.which('psxavenc') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'ext/psxavenc/build/psxavenc')
 
-# line -> W.M.D Gameplay.bank clip (None = keep stock). Comment = guessed stock sound (WA PC name).
+# line -> W.M.D Gameplay.bank clip, or (clip, pitch factor). Every line is W.M.D (no stock bytes kept).
+# Evidence: certain/likely = runtime sound-id log in a Quick Match (GAME sound object, id = line + 1), guess = picked by
+# duration / loop / envelope only. Comment = evidence level and event.
 SFX = [
-    'DynamiteFuse',            # 0  FUSE (loop)
-    'WalkExpand',              # 1  Walk-Compress
-    'WalkExpand',              # 2  Walk-Expand
-    'WormDoubleJump_01',       # 3  WormSpring (jump)
-    'WormImpact_01',           # 4  WormLanding
-    'WormImpact_03',           # 5  WormImpact
-    'HudHighlight',            # 6  CursorSelect
-    'PowerUpBar',              # 7  ThrowPowerUp
-    'GrenadeThrow',            # 8  ThrowRelease
-    'TeleportIn',              # 9  Teleport / RocketPowerUp
-    'GrenadeImpactSoil_01',    # 10 GrenadeImpact
-    None,                      # 11 short low loop (?)
-    'CrateImpactWeap_01',      # 12 CrateImpact
-    'JetPackThrustLoop',       # 13 JetPackLoop (loop)
-    'BazookaFire',             # 14 RocketRelease
-    'AirstrikePassBy_LR',      # 15 Airstrike plane
-    'SinkBubbles_01',          # 16 UnderWaterLoop (loop)
-    'MineArm',                 # 17 MineArm
-    'BlowTorchLoop',           # 18 BlowTorch (loop)
-    'FireLoop_Small_01',       # 19 FlameThrowerLoop (loop)
-    'CratePickUpWeap',         # 20 Collect
-    'FireLoop_Med_01',         # 21 Petrol / fire (loop)
-    'BunkerBusterDrillLoop',   # 22 Drill (loop)
-    'MineImpactSoil_01',       # 23 MineImpact
-    'FireHiss_01',             # 24 Sizzle
-    'OilDrumImpact',           # 25 OilDrumImpact
-    'BaseballBatImpact',       # 26 BaseBallBatImpact
-    'NinjaRopeFire',           # 27 NinjaRopeFire
-    'NinjaRopeImpact_01',      # 28 NinjaRopeImpact
-    'Kamikaze',                # 29 KamikazeRelease
-    'ShotgunReload_01',        # 30 ShotgunReload
-    'SheepIdleBaa_01',         # 31 SheepBaa
-    'SuperSheepFlapping',      # 32 SuperSheepWhoosh
-    'HudHighlight',            # 33 KeyClick
-    'SplashLarge_01',          # 34 Splash
-    'DPB_SparkLoop_01',        # 35 bright loop (fuse spark?)
-    'HomingMissileLockOnTelemetryLoop',  # 36 beep loop (homing?)
-    None,                      # 37 4 kHz 2 s loop (?)
-    'GirderPlace',             # 38 GirderImpact
-    None,                      # 39 ?
-    'ParachuteOpen',           # 40 TeamDrop / Parachute
-    None,                      # 41 ?
-    None,                      # 42 tonal loop (?)
-    'HHGHallelujah',           # 43 HolyGrenade
-    'UziFireAlt',              # 44 UziFire
-    'Explosion_01',            # 45 Explosion1
-    'Explosion_03',            # 46 Explosion2
-    'Explosion_05',            # 47 Explosion3
-    None,                      # 48 ?
-    'ShotgunFire_01',          # 49 ShotGunFire
-    'StaticWeaponSniperFire_01',  # 50 HandgunFire
-    None,                      # 51 walk loop (?)
-    None,                      # 52 short noise loop (?)
-    'StaticWeaponFlameLoop',   # 53 FlameThrower (loop)
-    'MineExplosion',           # 54 small explosion
-    'SplashSmall_01',          # 55 Splish
-    'BananaBombImpact_01',     # 56 BananaImpact
-    'BazookaShellTail',        # 57 noise loop (rocket tail?)
-    'BulletImpactSoil_01',     # 58 Ricochet
-    'TurnTimeLowTick',         # 59 TimerTick
-    'FireIgnite_02',           # 60 WormBurned
-    'MiniGun',                 # 61 MiniGunFire
-    'MineTick',                # 62 MineTick
-    'WormDeath',               # 63 WormPop
-    'UziFireAlt',              # 64 gun burst
-    'WormSelect',              # 65 WormSelect
-    'HotSeatTick',             # 66 WarningBeep
-    'CrossImpact',             # 67 CrossImpact
-    'MingVaseSmash_01',        # 68 VaseSmash
-    'ArmageddonExpl_01',       # 69 Armageddon / Nuke
-    'HudOut',                  # 70 KeyErase
-    'FirePunchImpact',         # 71 FirePunch impact
-    'FirePunchThrow',          # 72 DragonBallRelease
-    'FirePunchImpact',         # 73 DragonBallImpact
-    'BaseballBatHomeRun',      # 74 BaseBallBatJingle
-    'TeleportOut',             # 75 RocketPowerDown / Teleport
-    'HHGExpl',                 # 76 HolyGrenadeImpact
-    'OldLadyMutter_01',        # 77 OldWoman
-    'MineImpactMetal_01',      # 78 MineImpact (metal)
-    'HudHighlight',            # 79 LoadingTick
-    'CrateImpactHealth_01',    # 80 CrateImpact 2
-    'WormImpact_02',           # 81 WormImpact (low)
-    'BaseballBatThrow',        # 82 BaseBallBatRelease
-    None,                      # 83 squeak (?)
-    'WormsSelectTab',          # 84 KeyClick 2
-    None,                      # 85 ?
-    'HudHighlight',            # 86 CursorSelect beep
-    'UP_Impact_01',            # 87 TeamBounce
-    'TurnTimeLowTick',         # 88 PauseTick
-    'TeleportIn',              # 89 Teleport / HolyDonkey
-    'MineTick',                # 90 tick
-    None,                      # 91 ?
-    None,                      # 92 ?
-    None,                      # 93 StartRound / SuddenDeath (?)
+    'ArmageddonRumbleLoop',                  #  0 guess   loop trầm 4 kHz 1.5 s (chưa bắt được; có thể napalm/động cơ)
+    'BulletDebris_03',                       #  1 guess   tiếng ngắn 0.36 s 11 kHz sáng
+    'WormDoubleJump_02',                     #  2 guess   0.58 s 11 kHz (nhảy lộn ngược / lò xo?)
+    'WormDoubleJump_01',                     #  3 guess   0.55 s 11 kHz (WormSpring?)
+    'WormImpact_01',                         #  4 guess   0.16 s 11 kHz (va chạm worm?)
+    'WormImpact_03',                         #  5 guess   0.60 s 11 kHz (worm bị hất văng?)
+    'HudIn',                                 #  6 guess   0.33 s nhỏ (con trỏ / HUD?)
+    'PowerUpBar',                            #  7 guess   0.70 s (ThrowPowerUp?) - giữ ✕ nạp lực không phát nó
+    'GrenadeThrow',                          #  8 guess   0.17 s (ThrowRelease?)
+    'HomingMissileFire',                     #  9 guess   1.34 s (tên lửa dẫn đường / RocketPowerUp?)
+    'GrenadeImpactSoil_03',                  # 10 guess   0.28 s cộp trầm (GrenadeImpact?)
+    'BlowTorchLoop',                         # 11 certain BlowTorch chạy (loop)
+    'WormImpact_02',                         # 12 certain worm tiếp đất sau nhảy; cũng lặp khi đu dây ninja
+    'JetPackThrustLoop',                     # 13 guess   loop 0.9 s (JetPack?)
+    'SheepLaunch_01',                        # 14 guess   0.70 s tiếng vút (RocketRelease / SuperSheep?)
+    'AirstrikePassBy_LR',                    # 15 guess   1.7 s (máy bay Air Strike?)
+    'SinkBubbles_01',                        # 16 guess   loop rất nhỏ (dưới nước?)
+    'AirplaneHatch',                         # 17 guess   0.16 s
+    'FireLoop_Lrg_01',                       # 18 guess   loop ồn 1 s 11 kHz (lửa / súng phun lửa?)
+    'FireLoop_Small_01',                     # 19 guess   loop 1.1 s (lửa nhỏ?)
+    'CratePickUpWeap',                       # 20 guess   0.19 s nhỏ (nhặt thùng - Collect?)
+    'FireLoop_Med_01',                       # 21 likely  loop đổi cao độ liên tục sau khi thắng / đầu hàng
+    'ElectroMagnetLoop',                     # 22 guess   loop trầm 4 kHz 1.5 s
+    'MineImpactSoil_01',                     # 23 guess   0.24 s (mìn rơi chạm đất?)
+    'FireHiss_01',                           # 24 guess   1 s (xèo lửa - Sizzle?)
+    'OilDrumImpact',                         # 25 guess   0.26 s (thùng dầu bị va?)
+    'BaseballBatImpact',                     # 26 guess   0.78 s (gậy bóng chày trúng worm?)
+    'TeleportAccept',                        # 27 guess   0.23 s (vài giây sau dịch chuyển)
+    'NinjaRopeStress_01',                    # 28 guess   0.70 s (dây ninja?)
+    'FirePunchImpact',                       # 29 guess   0.77 s (Fire Punch trúng?)
+    'SheepIdleBaa_01',                       # 30 certain cừu kêu khi chạy (Sheep)
+    'SheepIdleBaa_05',                       # 31 guess   0.78 s 4 kHz (cừu khác / Super Sheep?)
+    'AirStrikeWhistle',                      # 32 likely  1.9 s khi thùng hàng thả dù xuống
+    'WormsSelectTab',                        # 33 guess   0.045 s click (vài giây sau dịch chuyển)
+    'SplashLarge_01',                        # 34 likely  rơi xuống nước (mảnh vụn / worm)
+    'DPB_SparkLoop_01',                      # 35 guess   loop sáng 16 kHz
+    'HomingMissileLockOnTelemetryLoop',      # 36 guess   loop bíp (khóa mục tiêu homing?)
+    'MechIdleLoop',                          # 37 guess   loop 4 kHz 2 s
+    'GirderRotate',                          # 38 guess   0.27 s
+    'StickGrenadeImpact',                    # 39 guess   0.42 s xung trầm
+    'ParachuteOpen',                         # 40 guess   0.64 s (mở dù?)
+    'ReplayConfirm',                         # 41 guess   0.29 s nhỏ (Communicator?)
+    'DynamiteFuse',                          # 42 certain ngòi Dynamite cháy (loop)
+    'TeleportOut',                           # 43 certain Teleport: tiếng dịch chuyển chính
+    'TeleportAccept',                        # 44 likely  Teleport: bắt đầu (0.4 s trước 43)
+    'Explosion_01',                          # 45 certain nổ (mọi vụ nổ)
+    'Explosion_03',                          # 46 likely  nổ, biến thể 2 (đi cùng 45)
+    'Explosion_05',                          # 47 likely  nổ, biến thể 3 (đi cùng 45)
+    'BazookaFire',                           # 48 certain bắn / ném (Bazooka, Mortar, Grenade, Cluster)
+    'GrenadeImpactSoil_02',                  # 49 likely  đạn Bazooka/Mortar chạm đất ngay trước vụ nổ
+    'StaticWeaponSniperFire_01',             # 50 guess   0.47 s 6 kHz to (Longbow?)
+    ('SheepRunSoilAlt', 1.0),                # 51 guess   loop đi bộ 1.4 s (Skunk / Mole?)
+    'UziFireAlt',                            # 52 certain Uzi bắn (loop)
+    'StaticWeaponFlameLoop',                 # 53 guess   loop to 0.76 s (súng phun lửa?)
+    'ShotgunFire_01',                        # 54 certain Shotgun: phát bắn (0.9 s sau 55)
+    'ShotgunReload_01',                      # 55 certain Shotgun: lên đạn trước khi bắn; cũng nghe lúc thùng rơi
+    'StaticWeaponSniperFire_02',             # 56 certain Handgun mỗi phát
+    'BunkerBusterDrillLoop',                 # 57 certain Pneumatic Drill (loop)
+    'BulletImpactSoil_01',                   # 58 guess   0.18 s (đạn nảy - Ricochet?)
+    'NinjaRopeFire',                         # 59 likely  Ninja Rope: phóng dây
+    'NinjaRopeImpact_01',                    # 60 likely  Ninja Rope: dây bám
+    'MineArm',                               # 61 certain mìn kích hoạt
+    'MineTick',                              # 62 certain mìn đếm tích tắc
+    'WormDeath',                             # 63 likely  worm chết (sau Kamikaze)
+    'MiniGun',                               # 64 guess   0.39 s xung to (Minigun?)
+    'WormSelect',                            # 65 guess   0.04 s (đổi worm?)
+    'TurnTimeLowTick',                       # 66 certain bíp 5 giây cuối lượt
+    'BaseballBatThrow',                      # 67 likely  vung đòn (Battle Axe, Baseball Bat; cũng khi lựu đạn chạm lần đầu)
+    'MingVaseSmash_01',                      # 68 guess   0.41 s
+    'ArmageddonExpl_01',                     # 69 guess   2.3 s (Armageddon / Nuke?)
+    'FirePunchThrow',                        # 70 likely  Dragon Ball phóng
+    'FirePunchImpact',                       # 71 guess   0.30 s (đấm trúng?)
+    'Kamikaze',                              # 72 likely  Kamikaze lao đi
+    'FirePunchHeadband',                     # 73 likely  Kamikaze lao đi (đi cùng 72)
+    'BaseballBatHomeRun',                    # 74 guess   0.88 s (BaseBallBatJingle?)
+    'TelepoterIn',                           # 75 guess   0.76 s tăng dần (RocketPowerDown?)
+    'HHGExpl',                               # 76 guess   1.8 s nổ to (Holy Grenade?)
+    'OldLadyMutter_01',                      # 77 guess   0.56 s (Old Woman?)
+    'MineImpactMetal_01',                    # 78 guess   0.10 s
+    'BulletDebris_10',                       # 79 likely  mảnh vụn rơi, lặp dày sau nổ / đạn
+    'CrateImpactHealth_01',                  # 80 guess   0.10 s
+    'CrateImpactWeap_01',                    # 81 likely  thùng hàng tiếp đất
+    'ProdThrow',                             # 82 guess   0.35 s tiếng vút
+    'MingVaseImpact_01',                     # 83 guess   0.36 s (squeak?)
+    'GrenadeImpactSoil_01',                  # 84 certain lựu đạn / dynamite nảy
+    'CrateImpactUtil_01',                    # 85 guess   0.36 s trầm nhỏ
+    'WormsSelectTab',                        # 86 guess   0.02 s click to
+    'GrenadeEquip',                          # 87 certain chọn vũ khí trong bảng
+    'GirderPlace',                           # 88 certain đặt Girder
+    'Crafting_Complete',                     # 89 likely  khi đầu hàng / thắng trận
+    'MineTick',                              # 90 guess   0.03 s tick nhỏ
+    ('WalkExpand', 0.92),                    # 91 certain bước chân (xen kẽ với 92)
+    'WalkExpand',                            # 92 certain bước chân (xen kẽ với 91)
+    'ArmageddonSiren',                       # 93 guess   1.1 s to (StartRound / Sudden Death?)
 ]
 assert len(SFX) == 94
-EXTEND = {45: 1.5, 46: 1.5, 47: 1.5, 54: 1.5, 76: 1.5, 69: 1.3}   # optional extra length while it fits
+# optional extra length (x stock), tried in this order while the total fits: very short stock clicks first (so the
+# W.M.D clip can ring), then the explosions
+EXTEND = {87: 5.0, 88: 6.0, 86: 3.0, 33: 2.0, 65: 3.0, 84: 2.0, 45: 1.5, 46: 1.5, 47: 1.5, 54: 1.5, 76: 1.5, 69: 1.3}
 EFFECT_SIZE = 271632
+
+# MENUSND.PSB (front end): "SNDP", 9, data size, 9 x (offset, rate), data from byte 84; one-shot SPU ADPCM lines.
+# Line meanings are guesses from duration / envelope (not logged); every line keeps its stock length and rate.
+MENU_SIZE, MENU_HEAD, MENU_DATA = 257460, 84, 257376
+MENU = [
+    ('Frontend', 'UI_Highlight'),            # 0  0.38 s 11 kHz short click (cursor move?)
+    ('Frontend', 'UI_Reject'),               # 1  0.42 s 11 kHz (back / cancel?)
+    ('Frontend', 'UI_Generic_Pos'),          # 2  0.84 s bright swell (confirm / open?)
+    ('Frontend', 'UI_Select'),               # 3  0.61 s loud low hit (select)
+    ('Frontend', 'UI_Tab'),                  # 4  0.22 s tick (tab / toggle?)
+    ('Fanfares', 'Worms'),                   # 5  4.6 s loud jingle
+    ('Frontend', 'UI_Armageddon_Fanfare'),   # 6  3.7 s loud jingle
+    ('Fanfares', 'AveyardRiff'),             # 7  5.5 s loud jingle
+    ('Frontend', 'UI_Rank_Up'),              # 8  4.5 s loud jingle
+]
 MIN_RATE = 8000
 
 # track -> (bank, stream name); track 0 is unused
@@ -350,6 +374,42 @@ def duration(wav):
     return float(run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).stdout)
 
 
+def fit(pcm, ref, rate, dur, loop):
+    """Cut / loop a W.M.D clip to dur seconds and match the loudness of the stock line ref (decoded PCM)."""
+    ref_rms, ref_peak = stats(ref)
+    n = max(28, int(dur * rate) // 28 * 28)
+    if loop:
+        xf = min(len(pcm) // 4, n // 4, int(0.08 * rate))
+        if len(pcm) >= n + xf:          # take [xf, xf+n), crossfade its tail into the clip start
+            seg = pcm[xf:xf + n]
+            for k in range(xf):
+                t = k / xf; p = n - xf + k
+                seg[p] = int(seg[p] * (1 - t) + pcm[k] * t)
+        else:                           # short clip: repeat it
+            seg = (pcm * (n // max(1, len(pcm)) + 1))[:n]
+    else:
+        seg = pcm[:n]
+        if len(pcm) > n:                # cut: fade the tail
+            fo = max(1, min(len(seg) // 3, int(0.05 * rate)))
+            for k in range(fo):
+                seg[len(seg) - fo + k] = int(seg[len(seg) - fo + k] * (1 - (k + 1) / fo))
+        fi = min(len(seg) // 8, int(0.002 * rate))
+        for k in range(fi):
+            seg[k] = int(seg[k] * k / fi)
+        seg += [0] * ((-len(seg)) % 28)
+    rms, peak = stats(seg)
+    lim = min(30000, max(ref_peak, 8000) * 1.1)
+    g = ref_rms / rms
+    if g * peak <= lim:
+        return [int(v * g) for v in seg]
+    clip = lambda d: [int(lim * math.tanh(v * d / lim)) for v in seg]   # W.M.D clips have more crest: soft-clip (tanh)
+    lo, hi = lim / peak, 8 * lim / peak                                  # drive <= 8x the clean gain
+    for _ in range(12):                 # drive that brings the RMS to the stock line
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if stats(clip(mid))[0] < ref_rms else (lo, mid)
+    return clip(lo)
+
+
 # ---------------------------------------------------------------- sound effects
 def build_effect(img, wmd, tmp):
     il, isz = find_file(img, 'DATAPSX/SOUND/EFFECT.IDX'); sl, ssz = find_file(img, 'DATAPSX/SOUND/EFFECT.SND')
@@ -375,58 +435,24 @@ def build_effect(img, wmd, tmp):
         stock = stock_bytes(i)
         if SFX[i] is None:
             return stock, rates[i], 'stock'
-        ref = adpcm_decode(stock); ref_rms, ref_peak = stats(ref)
+        name, pitch = SFX[i] if isinstance(SFX[i], tuple) else (SFX[i], 1.0)
+        ref = adpcm_decode(stock)
         dur = len(ref) / rates[i] * (1.0 if loops[i] else ext)
         rate = max(MIN_RATE, rates[i])
-        pcm = trim(load_pcm(os.path.join(d, SFX[i] + '.wav'), rate))
-        n = max(28, int(dur * rate) // 28 * 28)
-        if loops[i]:
-            xf = min(len(pcm) // 4, n // 4, int(0.08 * rate))
-            if len(pcm) >= n + xf:          # take [xf, xf+n), crossfade its tail into the clip start
-                seg = pcm[xf:xf + n]
-                for k in range(xf):
-                    t = k / xf; p = n - xf + k
-                    seg[p] = int(seg[p] * (1 - t) + pcm[k] * t)
-            else:                           # short clip: repeat it
-                seg = (pcm * (n // max(1, len(pcm)) + 1))[:n]
-        else:
-            seg = pcm[:n]
-            if len(pcm) > n:                # cut: fade the tail
-                fo = max(1, min(len(seg) // 3, int(0.05 * rate)))
-                for k in range(fo):
-                    seg[len(seg) - fo + k] = int(seg[len(seg) - fo + k] * (1 - (k + 1) / fo))
-            fi = min(len(seg) // 8, int(0.002 * rate))
-            for k in range(fi):
-                seg[k] = int(seg[k] * k / fi)
-            seg += [0] * ((-len(seg)) % 28)
-        rms, peak = stats(seg)
-        lim = min(30000, max(ref_peak, 8000) * 1.1)
-        g = ref_rms / rms
-        if g * peak <= lim:
-            seg = [int(v * g) for v in seg]
-        else:                               # W.M.D clips have more crest: soft-clip (tanh), drive <= 8x the clean gain
-            clip = lambda d: [int(lim * math.tanh(v * d / lim)) for v in seg]
-            lo, hi = lim / peak, 8 * lim / peak
-            for _ in range(12):             # drive that brings the RMS to the stock line
-                mid = (lo + hi) / 2
-                lo, hi = (mid, hi) if stats(clip(mid))[0] < ref_rms else (lo, mid)
-            seg = clip(lo)
-        return adpcm_encode(seg, loops[i]), rate, SFX[i]
+        pcm = trim(load_pcm(os.path.join(d, name + '.wav'), int(round(rate / pitch))))
+        return adpcm_encode(fit(pcm, ref, rate, dur, loops[i]), loops[i]), rate, name + ('' if pitch == 1.0 else ' x%.2f' % pitch)
 
-    cache = {}
-    for ext_on in (True, False):
-        print('encode SFX (extended explosions: %s) ...' % ext_on, flush=True)
-        out = bytearray(); table = []; report = []
-        for i in range(94):
-            ext = EXTEND.get(i, 1.0) if ext_on else 1.0
-            key = (i, ext)
-            if key not in cache:
-                cache[key] = line(i, ext)
-            b, rate, src = cache[key]
-            table.append((len(out) | (0x80000000 if loops[i] else 0), rate)); out += b
-            report.append((i, src, rate, len(b)))
-        if len(out) <= EFFECT_SIZE:
-            break
+    # every line at its stock length, then the EXTEND lines one by one (dict order) while the total still fits
+    lines = [line(i, 1.0) for i in range(94)]
+    total = sum(len(x[0]) for x in lines); ext_on = []
+    for i, e in EXTEND.items():
+        cand = line(i, e)
+        if total - len(lines[i][0]) + len(cand[0]) <= EFFECT_SIZE:
+            total += len(cand[0]) - len(lines[i][0]); lines[i] = cand; ext_on.append(i)
+    out = bytearray(); table = []; report = []
+    for i, (b, rate, src) in enumerate(lines):
+        table.append((len(out) | (0x80000000 if loops[i] else 0), rate)); out += b
+        report.append((i, src, rate, len(b)))
     assert len(out) <= EFFECT_SIZE, len(out)
     new_idx = bytearray(b'SNX\x1a') + struct.pack('<I', 94)
     for o, r in table:
@@ -438,6 +464,47 @@ def build_effect(img, wmd, tmp):
     for k in range((EFFECT_SIZE + 2047) // 2048):
         img.write_data(sl + k, blob[k * 2048:(k + 1) * 2048])
     return len(out), ext_on, report
+
+
+# ---------------------------------------------------------------- front-end menu sounds
+def bank_streams(bank):
+    """name -> stream index (first one wins) for an FMOD bank."""
+    n = int(re.search(r'stream count: (\d+)', run(['vgmstream-cli', '-m', bank]).stdout.decode()).group(1)); names = {}
+    for k in range(1, n + 1):
+        m = re.search(r'stream name: (.*)', run(['vgmstream-cli', '-m', '-s', str(k), bank]).stdout.decode())
+        names.setdefault(m.group(1).strip(), k)
+    return names
+
+
+def build_menu(img, wmd, tmp):
+    lba, size = find_file(img, 'SOUND/MENUSND.PSB')
+    assert size == MENU_SIZE, size
+    d = img.data(lba, (size + 2047) // 2048)[:size]
+    assert d[:4] == b'SNDP' and struct.unpack_from('<II', d, 4) == (9, MENU_DATA)
+    offs = [struct.unpack_from('<I', d, 12 + 8 * i)[0] for i in range(9)] + [MENU_DATA]
+    rates = [struct.unpack_from('<I', d, 16 + 8 * i)[0] for i in range(9)]
+    data = d[MENU_HEAD:]
+    streams = {}; out = bytearray(); table = []; report = []
+    for i, (bank, name) in enumerate(MENU):
+        stock = data[offs[i]:offs[i + 1]]
+        loop = any(stock[k + 1] & 2 for k in range(0, len(stock), 16))
+        ref = adpcm_decode(stock)
+        bank_path = os.path.join(wmd, bank + '.bank')
+        if bank not in streams:
+            streams[bank] = bank_streams(bank_path)
+        wav = os.path.join(tmp, 'menu%d.wav' % i)
+        run(['vgmstream-cli', '-s', str(streams[bank][name]), '-o', wav, bank_path])
+        pcm = trim(load_pcm(wav, rates[i])); os.remove(wav)
+        b = adpcm_encode(fit(pcm, ref, rates[i], len(ref) / rates[i], loop), loop)
+        table.append((len(out), rates[i])); out += b; report.append((i, bank + '/' + name, rates[i], len(b), len(stock)))
+    assert len(out) <= MENU_DATA, len(out)
+    head = bytearray(d[:MENU_HEAD])
+    for i, (o, r) in enumerate(table):
+        struct.pack_into('<II', head, 12 + 8 * i, o, r)
+    blob = (bytes(head) + bytes(out)).ljust(size, b'\0')
+    for k in range((size + 2047) // 2048):
+        img.write_data(lba + k, blob[k * 2048:(k + 1) * 2048])
+    return len(out), report
 
 
 # ---------------------------------------------------------------- music
@@ -541,9 +608,13 @@ def main(src, dst, wmd=WMD_DIR):
         sys.exit('already patched (FRONT music table = %r): run it on the image before this script' % (old,))
     with tempfile.TemporaryDirectory() as tmp:
         size, ext, rep = build_effect(img, wmd, tmp)
-        print('EFFECT.SND: %d / %d B (explosions extended: %s)' % (size, EFFECT_SIZE, ext))
+        print('EFFECT.SND: %d / %d B (extended lines: %s)' % (size, EFFECT_SIZE, ext))
         for i, s, r, b in rep:
             print('  line %2d id %2d  %-34s %5d Hz %6d B' % (i, i + 1, s, r, b))
+        size, rep = build_menu(img, wmd, tmp)
+        print('MENUSND.PSB: %d / %d B' % (size, MENU_DATA))
+        for i, s, r, b, sb in rep:
+            print('  menu %d  %-34s %5d Hz %6d B (stock %d B)' % (i, s, r, b, sb))
         durations, tracks = build_music(img, wmd, tmp)
         print('music durations (ms):', durations)
     img.f.close()
