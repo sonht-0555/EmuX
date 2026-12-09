@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-09 | ✓ | color    | bỏ bộ màu GBA LCD dùng chung; wful dựng lại filter CSS [fil] của người dùng (contrast 1.2, saturate 0.8, sepia 0.2) + gamma: console/arcade/máy khác 1.25, GBA 1.5; GBC giữ GBC LCD (SkyEmu), NDS và GB giữ gốc. Chỉ áp trong wful.js. Đã thử 3 bộ khác (Gốc / CRT NTSC-U / NTSC-J, GBA SP, GBC dịu, bảng màu DMG/Pocket/Light): người dùng chọn filter của mình | EmuX_10.00
 2026-12-08 | ✓ | shader   | Royale đổi thành: vạch quét CRT y nguyên + mặt nạ sọc dọc RGB (người dùng thích kiểu sọc của Royale, không cần tia béo); bỏ tia đổi độ rộng; GPU ngang CRT (0,128 so với 0,125 ms) | EmuX_9.99
 2026-12-08 | ✓ | shader   | thêm shader Guest (tự viết theo phong cách crt-guest-advanced, không chép code GPL), tắt hết hiệu ứng mờ: tia quét đầu phẳng exp(-x^4) béo theo độ sáng, mặt nạ slot, giảm mặt nạ ở chỗ rất sáng; GPU Mac ~0,20 so với CRT ~0,13 ms (~1,5 lần). Menu Shader: CRT / Royale / Guest | EmuX_9.98
 2026-12-08 | ✓ | shader   | Royale: độ rộng tia một giá trị/dòng theo kênh sáng nhất thay vì 3 kênh; GPU Mac 0,178 so với CRT 0,126 ms (~1,4 lần), hình lệch trung bình <2/255 | EmuX_9.97

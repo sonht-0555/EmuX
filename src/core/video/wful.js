@@ -6,8 +6,10 @@
 // lượt CRT chỉ đọc lại kết quả đó; trước đây mỗi điểm ảnh màn hình tính lại 6 lần (~57 phép pow), giờ còn 3.
 // Lượt CRT đọc 2 dòng gần nhất (4 lần đọc texture): dòng thứ ba chỉ góp tối đa 2^-10 nên bỏ. Tia quét mảnh (-10) cho nét hơn,
 // sáng bù 1.06 để không tối đi. Độ sắc mép ngang (sd) tính sẵn trên CPU.
-// Màu theo máy như SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, se_get_lcd_info): GBA và GBC có bộ chỉnh màu riêng, đọc màu 5-bit
-// nhân 8 như lõi SkyEmu; NDS và Game Boy đen trắng giữ màu gốc; các máy khác dùng bộ màu GBA. Filter CSS trên canvas bị tắt.
+// Màu theo máy: GBA và các máy console/arcade dùng filter EmuX dựng lại trong shader (giống CSS [fil]: contrast 1.2, saturate 0.8,
+// sepia 0.2, tính trên sRGB và kẹp sau mỗi bước như CSS), thêm gamma để tông tối sâu hơn: console 1.25, GBA 1.5 (game GBA tô sáng
+// sẵn để bù màn GBA tối nên cần ép mạnh hơn). GBC giữ bộ chỉnh màu của SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, đọc màu 5-bit
+// nhân 8); NDS và Game Boy đen trắng giữ màu gốc. Filter CSS trên canvas bị tắt.
 // Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': y hệt CRT nhưng thay mặt nạ chấm chéo bằng sọc dọc RGB
 // kiểu Trinitron như crt-royale (người dùng thích kiểu sọc này); nặng ngang CRT.
 // Hoặc 'guest': tự viết theo phong cách crt-guest-advanced (không chép code), tắt hết hiệu ứng mờ: tia quét đầu phẳng
@@ -17,7 +19,7 @@ let gpuDevice, gpuQueue, renderPipeline, prepPipeline, canvasFormat, gpuInitiali
 const shaderMode = local('shader');
 let screens = [], resizeObserver;
 const UNIFORM_SIZE = 32;
-const COLOR_NONE = 0, COLOR_GBA = 1, COLOR_GBC = 2, COLOR_OTHER = 3;
+const COLOR_NONE = 0, COLOR_GBA = 1, COLOR_GBC = 2, COLOR_OTHER = 3;   // GBA: filter + gamma 1.5, OTHER: filter + gamma 1.25
 const commonSource = `
     struct Params { src: vec2f, dst: vec2f, is32: u32, profile: u32, sd: f32 };
     @group(0) @binding(0) var<uniform> params: Params;
@@ -37,6 +39,12 @@ const commonSource = `
         let mixed = linear.r * red + linear.g * green + linear.b * blue;
         return clamp(pow(max(mixed, vec3f(0.000001)), vec3f(1.0 / 2.2)), vec3f(0.0), vec3f(1.0));
     }
+    fn emuxFilter(c: vec3f, gamma: f32) -> vec3f {
+        var v = clamp((c - 0.5) * 1.2 + 0.5, vec3f(0.0), vec3f(1.0));
+        v = clamp(vec3f(dot(v, vec3f(0.8426, 0.143, 0.0144)), dot(v, vec3f(0.0426, 0.943, 0.0144)), dot(v, vec3f(0.0426, 0.143, 0.8144))), vec3f(0.0), vec3f(1.0));
+        v = clamp(vec3f(dot(v, vec3f(0.8786, 0.1538, 0.0378)), dot(v, vec3f(0.0698, 0.9372, 0.0336)), dot(v, vec3f(0.0544, 0.1068, 0.8262))), vec3f(0.0), vec3f(1.0));
+        return pow(v, vec3f(gamma));
+    }
     fn texel(p: vec2i) -> vec3f {
         let q = clamp(p, vec2i(0), vec2i(params.src) - 1);
         var c: vec3f;
@@ -44,15 +52,14 @@ const commonSource = `
             c = textureLoad(texture32, q, 0).bgr;
         } else {
             let raw = textureLoad(texture16, q, 0).r;
-            if (params.profile == 1u || params.profile == 2u) {
+            if (params.profile == 2u) {
                 c = vec3f(f32((raw >> 11u) & 0x1Fu), f32((raw >> 6u) & 0x1Fu), f32(raw & 0x1Fu)) * (8.0 / 255.0);
             } else {
                 c = vec3f(f32((raw >> 11u) & 0x1Fu) / 31.0, f32((raw >> 5u) & 0x3Fu) / 63.0, f32(raw & 0x1Fu) / 31.0);
             }
         }
-        if (params.profile == 1u || params.profile == 3u) {
-            return correct(c, 3.7, vec3f(1.0, 0.05, 0.0), vec3f(0.05, 1.0, 0.05), vec3f(0.0, 0.05, 1.0));
-        }
+        if (params.profile == 1u) { return emuxFilter(c, 1.5); }
+        if (params.profile == 3u) { return emuxFilter(c, 1.25); }
         if (params.profile == 2u) {
             return correct(c, 2.2, vec3f(26.0, 0.0, 6.0) / 32.0, vec3f(4.0, 24.0, 4.0) / 32.0, vec3f(2.0, 8.0, 22.0) / 32.0);
         }
