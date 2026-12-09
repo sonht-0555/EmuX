@@ -7,7 +7,7 @@
 // Lượt CRT đọc 2 dòng gần nhất (4 lần đọc texture): dòng thứ ba chỉ góp tối đa 2^-10 nên bỏ. Tia quét mảnh (-10) cho nét hơn,
 // sáng bù 1.06 để không tối đi. Độ sắc mép ngang (sd) tính sẵn trên CPU.
 // Màu theo máy: GBA và các máy console/arcade dùng filter EmuX dựng lại trong shader (giống CSS [fil]: contrast 1.2, saturate 0.8,
-// sepia 0.2, tính trên sRGB và kẹp sau mỗi bước như CSS), thêm gamma để tông tối sâu hơn: console 1.25, GBA 1.5 (game GBA tô sáng
+// sepia 0.25 (CSS là 0.2, người dùng muốn ấm hơn chút), tính trên sRGB và kẹp sau mỗi bước như CSS), thêm gamma để tông tối sâu hơn: console 1.25, GBA 1.5 (game GBA tô sáng
 // sẵn để bù màn GBA tối nên cần ép mạnh hơn). GBC giữ bộ chỉnh màu của SkyEmu (MIT, (c) 2021 Skyler "Sky" Saleh, đọc màu 5-bit
 // nhân 8); NDS và Game Boy đen trắng giữ màu gốc. Filter CSS trên canvas bị tắt.
 // Shader chọn trong menu (local 'shader'): 'crt' như trên, hoặc 'royale': y hệt CRT nhưng thay mặt nạ chấm chéo bằng sọc dọc RGB
@@ -42,7 +42,7 @@ const commonSource = `
     fn emuxFilter(c: vec3f, gamma: f32) -> vec3f {
         var v = clamp((c - 0.5) * 1.2 + 0.5, vec3f(0.0), vec3f(1.0));
         v = clamp(vec3f(dot(v, vec3f(0.8426, 0.143, 0.0144)), dot(v, vec3f(0.0426, 0.943, 0.0144)), dot(v, vec3f(0.0426, 0.143, 0.8144))), vec3f(0.0), vec3f(1.0));
-        v = clamp(vec3f(dot(v, vec3f(0.8786, 0.1538, 0.0378)), dot(v, vec3f(0.0698, 0.9372, 0.0336)), dot(v, vec3f(0.0544, 0.1068, 0.8262))), vec3f(0.0), vec3f(1.0));
+        v = clamp(vec3f(dot(v, vec3f(0.8482, 0.1923, 0.0473)), dot(v, vec3f(0.0872, 0.9215, 0.042)), dot(v, vec3f(0.068, 0.1335, 0.7828))), vec3f(0.0), vec3f(1.0));
         return pow(v, vec3f(gamma));
     }
     fn texel(p: vec2i) -> vec3f {

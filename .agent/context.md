@@ -3,7 +3,7 @@
 Tệp này tóm tắt những gì đã làm và đã quyết định từ ngày 2026-12-05 đến 2026-12-08, để AI khác (hoặc một phiên mới) làm tiếp mà không cần đọc lại cuộc trò chuyện cũ.
 Kỹ thuật sâu về recompiler PS1 nằm ở [`.github/wasmrec/README.md`](../.github/wasmrec/README.md). Tệp này không lặp lại phần đó.
 
-Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.84`.
+Cập nhật lần cuối: 2026-12-08, bản web `EmuX_9.85`.
 
 Tệp này chỉ ghi trạng thái hiện tại: khi có gì thay đổi thì sửa đè cho đúng. Lịch sử từng việc, kể cả việc thất bại, ghi ở [log.md](log.md), mỗi việc một dòng.
 
@@ -131,7 +131,7 @@ for p in parts:
   - Royale: vạch quét CRT y nguyên, chỉ thay mặt nạ chấm chéo bằng sọc dọc RGB kiểu Trinitron (người dùng thích kiểu sọc này). GPU ngang CRT. Các bản Royale trước (tia béo theo độ sáng, quầng sáng) đã bỏ, xem log.
   - Guest tự viết (không chép code GPL) theo phong cách crt-guest-advanced, người dùng muốn tắt hết hiệu ứng mờ: tia quét đầu phẳng exp(-x^4) béo theo độ sáng, mặt nạ slot, giảm mặt nạ ở chỗ rất sáng. GPU ~1,5 lần CRT.
 - **Bộ màu (từ `EmuX_9.83`, chỉ trong `wful.js`):**
-  - GBA và mọi máy console/arcade dùng filter của người dùng dựng lại trong shader (giống CSS `[fil]`: contrast 1.2, saturate 0.8, sepia 0.2), thêm gamma: console 1,25, GBA 1,5.
+  - GBA và mọi máy console/arcade dùng filter của người dùng dựng lại trong shader (giống CSS `[fil]`: contrast 1.2, saturate 0.8, nhưng sepia 0.25 cho ấm hơn chút), thêm gamma: console 1,25, GBA 1,5.
   - GBC giữ bộ chỉnh màu GBC LCD của SkyEmu. NDS và Game Boy đen trắng giữ màu gốc.
   - Các bộ màu đã thử và bị loại nằm trong log.
 
