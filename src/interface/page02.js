@@ -56,7 +56,8 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
     };
     canvasBottom.onpointerup = canvasBottom.onpointercancel = () => {window._pD = 0; isSwiping = false;};
-    switch0.onpointerdown = switchRenderer;
+    // switch0 nằm trong page00: chặn lan lên page00, nếu không bấm 2 lần liền sẽ bị hiểu là 'chạm 2 lần để chơi tiếp' khi game còn đang tải
+    switch0.onpointerdown = event => {event.stopPropagation(); switchRenderer();};
     ['pointerup', 'pointercancel'].forEach(type => addEventListener(type, event => {setPointerState(event.pointerId, null); isSwiping = false; joy.style.opacity = "0";}));
     joy.onpointerdown = () => joy.style.opacity = "1";
     log.onpointerdown = () => log.style.opacity = log.style.opacity == "1" ? "0" : "1";
@@ -64,7 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
     invis.onpointermove = () => {if (isConfig.id === 'pico8' || !page00.hidden) return; page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();};
     // màn pause: chạm 2 lần để chơi tiếp, giữ 1 giây để gameBack (khởi động lại sạch rồi vào lại game, main.js)
     page00.onpointerdown = () => {
-        click(null, async () => {await resumeGame(); await delay(100); page00.hidden = true;});
+        // đang tải game thì không 'chơi tiếp' (core chưa nạp game, chạy vòng lặp lúc này làm đứng); giữ 1 giây để gameBack vẫn dùng được khi kẹt
+        click(null, async () => {if (window.gameLoading) return; await resumeGame(); await delay(100); page00.hidden = true;});
         clearTimeout(page00.holdTimer);
         page00.holdTimer = setTimeout(gameBack, 1000);
     };

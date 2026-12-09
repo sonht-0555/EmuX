@@ -100,7 +100,12 @@ window.CORE_CONFIG = [
 ];
 var isRunning = false, isConfig;
 // ===== initCore ====
+// gameLoading: bật suốt lúc tải game, page02.js dựa vào đây để bỏ qua 'chạm 2 lần để chơi tiếp'
 async function initCore(romFile) {
+    window.gameLoading = true;
+    try {return await initCoreSteps(romFile);} finally {window.gameLoading = false;}
+}
+async function initCoreSteps(romFile) {
     // Step 1: Identify core and start parallel loading
     isRunning = true, switch0.hidden = false;
     await showNotification("", "", "---", "", true);
