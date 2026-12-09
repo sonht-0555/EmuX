@@ -144,6 +144,9 @@ for p in parts:
     - còn thiếu EGL/WebGL2, âm thanh Web Audio, pthreads;
     - firmware không khớp: người dùng có firmware N-Gage QD, còn bản game Worms World Party là gói N-Gage 2.0 cho Symbian 9.
   - Các sửa lỗi lúc dịch chỉ nằm ở thư mục tạm, đã mất.
+- **N64:** người dùng thấy không đáng (ít game hay, chơi được trên điện thoại). Chưa build gì.
+  - Nếu làm lại: nhẹ nhất là ParaLLEl-N64 + bộ vẽ Rice/gln64, CPU thông dịch, RSP HLE. Vẫn nặng hơn PS1 hiện tại nhiều (ước 5–10 lần) vì chưa có bộ dịch VR4300 → wasm.
+  - Frontend còn thiếu: `SET_HW_RENDER` (lệnh 14, WebGL2), cần analog (`RETRO_DEVICE_ANALOG`), cờ link riêng từng core trong workflow.
 - **Rewind (tua lại):**
   - Bản mẫu (10 giây lưu một lần, giữ 30 bản, giữ góc dưới trái 2 giây để tua) nằm trong `git stash` với tên `rewind 10s prototype (chưa dùng)`.
   - Người dùng thấy 10 giây quá thưa, không giống rewind thật.
