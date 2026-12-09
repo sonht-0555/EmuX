@@ -335,6 +335,11 @@ def stream_index(bank, name):
     raise KeyError(name)
 
 
+# W.M.D themes are dense (no quiet passages), so at the stock loudness they sit on top of voices and SFX (user, 2026-12-09:
+# "âm thanh nền đang to"). Measured: in-game median stock -20.4 LUFS, W.M.D at the same level; menu track -12.7 LUFS.
+MUSIC_OFFSET_DB = {0: -3.0, 1: -3.3}     # dB added to the stock-matched target: 0 = default (tracks 2..14), 1 = menu
+
+
 def mean_db(wav):
     r = subprocess.run(['ffmpeg', '-v', 'info', '-i', wav, '-af', 'volumedetect', '-f', 'null', '-'],
                        capture_output=True, text=True).stderr
@@ -475,14 +480,14 @@ def build_music(img, wmd, tmp):
         sdur = duration(src)
         limit = (cap - 2) / XA_SECTORS_PER_S - 0.5
         t = min(sdur, limit)
-        target = ingame if 2 <= track <= 12 else stock_db[track]
+        target = (ingame if 2 <= track <= 12 else stock_db[track]) + MUSIC_OFFSET_DB.get(track, MUSIC_OFFSET_DB[0])
         mdb, pdb = mean_db(src)
         gain = target - mdb
         af = ['volume=%.2fdB' % gain]
         if t < sdur:
             af.insert(0, 'afade=t=out:st=%.3f:d=%.1f' % (t - FADE_S, FADE_S))
-        if pdb + gain > -0.5:
-            af.append('alimiter=limit=0.94:level=disabled')
+        if pdb + gain > -1.5:
+            af.append('alimiter=limit=0.7:level=disabled')      # -3 dBFS: XA ADPCM adds ~1.5 dB of overshoot (menu track clipped)
         mid = os.path.join(tmp, 'mid%d.wav' % track)
         run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-t', '%.3f' % t, '-af', ','.join(af), '-ac', '2', '-ar', '37800',
              '-c:a', 'pcm_s16le', mid])
