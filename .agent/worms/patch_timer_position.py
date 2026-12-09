@@ -1,10 +1,14 @@
 """Patch the Worms World Party (USA) PS1 turn-timer text position in a MODE2/2352 .bin copy (all GAME*.BIN languages),
-recomputing EDC/ECC. Usage: patch_worms.py <in.bin> <out.bin> <files.txt>"""
+recomputing EDC/ECC. Works for Worms World Party (USA) and Worms Armageddon (E). Usage: patch_timer_position.py <in.bin> <out.bin> <files.txt>"""
 import shutil, struct, sys
 
 SECTOR = 2352
-SIG = bytes.fromhex('0400a2acffff023c2418a2022410c2000800a8ac')       # sw v0,4(a1); lui v0,ffff; and; and; sw t0,8(a1)
-NEW = bytes.fromhex('0400a2ac0200023c2118a2022110c2000800a8ac')       # lui v0,2; addu v1,s5,v0; addu v0,a2,v0
+PATCHES = [   # (signature, replacement): sw v0,4(a1); lui v0,ffff; and v1,s5,v0; and v0,aX,v0; sw t0,8(a1)
+    (bytes.fromhex('0400a2acffff023c2418a2022410c2000800a8ac'),      # WWP: and v0,a2,v0
+     bytes.fromhex('0400a2ac0200023c2118a2022110c2000800a8ac')),     # -> lui v0,2; addu v1,s5,v0; addu v0,a2,v0
+    (bytes.fromhex('0400a2acffff023c2418a2022410e2000800a8ac'),      # Worms Armageddon: and v0,a3,v0
+     bytes.fromhex('0400a2ac0200023c2118a2022110e2000800a8ac')),
+]
 
 f_lut = [0] * 256; b_lut = [0] * 256; edc_lut = [0] * 256
 for i in range(256):
@@ -59,10 +63,10 @@ with open(dst, 'r+b') as f:
         data = bytearray()
         for k in range(nsec):
             f.seek((lba + k) * SECTOR + 24); data += f.read(2048)
-        hits = [i for i in range(size) if data.startswith(SIG, i)]
-        if len(hits) != 1:
-            print(f'{name}: {len(hits)} matches, skipped'); continue
-        off = hits[0]
+        found = [(i, new) for sig, new in PATCHES for i in range(size) if data.startswith(sig, i)]
+        if len(found) != 1:
+            print(f'{name}: {len(found)} matches, skipped'); continue
+        off, NEW = found[0]
         data[off:off + len(NEW)] = NEW
         for k in sorted({(off) // 2048, (off + len(NEW) - 1) // 2048}):
             f.seek((lba + k) * SECTOR); s = bytearray(f.read(SECTOR))
