@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-09 | ✓ | worms    | ROM Worms PS1: khung đồng hồ 28×22 → 29×22 (lòng 26→27px) để số cách đều 5px cả 4 phía (trước trái 5 phải 4). Khung là bitmap 8bpp HUD tự vẽ lúc chạy (bitmap_new a1=28 a2=22 tại 0x80085468, lưu HUD+0x238), không phải ảnh trên đĩa. Đo 45–40: L5 R5 T5 B5, góc bo ổn. File: Worm_WP.chd (iCloud + Downloads). Script: .agent/worms/patch_timer_box.py (chạy sau position + font) | —
 2026-12-09 | ✓ | worms    | ROM Worms PS1: số đếm ngược lệch 1px ở 20–29 (và 10–19) do font số của đồng hồ (4 font FNT id 8–11 trong mỗi GAME*.BIN, RAM 0x80122CEC..) có '1','2' rộng 7 còn số khác 8, bước nhảy = rộng+1. Nới '1','2' lên 8 (thêm cột nền trái, h0 5→4), xoá 1 điểm AA mờ góc trên trái '2', xếp lại bitmap chồng nhau cho vừa 828 byte. File: ~/Downloads/Worms World Party (USA) [timer fixed].chd. Script: .agent/worms/patch_timer_font.py (chạy trên bin đã vá vị trí bằng patch_timer_position.py) | —
 2026-12-09 | ✗ | worms    | thử sửa rung số đồng hồ bằng làm tròn X nguyên px / ép độ rộng ảnh chữ lẻ / đổi font 7px: không ăn, gốc là độ rộng glyph số trong font riêng của đồng hồ | —
 2026-12-09 | ✓ | color    | filter wful đậm hơn: saturate 0.8 → 0.9, sepia giữ 0.2 (đã so thêm 1.0) | EmuX_9.86
