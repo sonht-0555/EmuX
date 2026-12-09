@@ -16,6 +16,10 @@ How it works (FRONT.BIN, loaded at 0x800440F8)
   instruction (0x800879D0) now jumps to `teamvoice` (dead functions 0x800929B8..0x80092ADB): the first roster slot with
   in-use (+0) and in-match (+2) bytes set is hashed (h = h*31 + c over the name) and looked up in our 16 hashes; a hit
   stores that bank as the pick (label `picked`, 0x80087A14), a miss runs the random pick as before.
+- Quick Match (0x80075020 builds "Player 1" + "Morning Glory"): both teams now come from two different random roster
+  slots (picker in the old default team table 0x8009BBC4, rand 0x80023BB0, roster *(*(0x80093488)+4));
+  team and worm names are copied from those slots, and QSLOT (player's slot) makes the voice follow the player's team.
+  FRONT.BIN is reloaded after every match, so QSLOT is back to -1 for the next menu visit.
 """
 import importlib.util
 import os
@@ -28,6 +32,11 @@ maps = importlib.util.module_from_spec(spec); spec.loader.exec_module(maps)
 
 FRONT_BASE = 0x800440F8
 CAVE_VOICE, CAVE_VOICE_END = 0x800929B8, 0x80092ADC
+# Quick Match code lives in the old 11-entry default team table (0x8009BBC4, 440 B), unused once the table moved.
+# (Statically "dead" functions at 0x8004F620.. and 0x80054E44.. hang the boot when overwritten: the game reads them.)
+CAVE_QA, CAVE_QA_END = 0x8009BBC4, 0x8009BC44       # picker part 1 (128 B)
+CAVE_QB, CAVE_QB_END = 0x8009BC44, 0x8009BD7C       # part 2, qname, qcheck, QARR, QSLOT
+RAND, STRCPY, CTX = 0x80023BB0, 0x80023D50, 0x80093488
 RANDOM_AT, PICKED, PICKED_HI = 0x800879D0, 0x80087A14, 0x8008   # add_wmd_speech.py anchors (checked below)
 
 # add_wmd_speech.py BANKS order
@@ -86,6 +95,10 @@ def assemble(base, prog):
         elif o == 'lui': w = I(0x0F, 'zero', ins[1], ins[2])
         elif o == 'lw': w = I(0x23, ins[3], ins[1], ins[2])
         elif o == 'lbu': w = I(0x24, ins[3], ins[1], ins[2])
+        elif o == 'andi': w = I(0x0C, ins[2], ins[1], ins[3])
+        elif o == 'bltz': w = I(0x01, ins[1], 'zero', br(ins[2]))
+        elif o == 'mult': w = Rr(ins[1], ins[2], 'zero', 0x18)
+        elif o == 'mflo': w = Rr('zero', 'zero', ins[1], 0x12)
         elif o == 'sw': w = I(0x2B, ins[3], ins[1], ins[2])
         elif o == 'beq': w = I(0x04, ins[1], ins[2], br(ins[3]))
         elif o == 'bne': w = I(0x05, ins[1], ins[2], br(ins[3]))
@@ -126,6 +139,34 @@ def team_data():
     return blob
 
 
+def refs_into(front, lo, hi):
+    """Any jump, absolute word or lui/addiu pair in FRONT.BIN pointing into [lo, hi)?"""
+    W = struct.unpack_from('<%dI' % (len(front) // 4), front)
+    for i, w in enumerate(W):
+        a = FRONT_BASE + i * 4
+        if w >> 26 in (2, 3) and lo <= ((w & 0x3FFFFFF) << 2 | 0x80000000) < hi and not lo <= a < hi:
+            return True
+        if lo <= w < hi:
+            return True
+        op, rt = w >> 26, (w >> 16) & 31
+        if op in (4, 5, 6, 7) or (op == 1 and rt in (0, 1, 16, 17)):
+            o = w & 0xFFFF
+            t = a + 4 + 4 * (o - 0x10000 if o & 0x8000 else o)
+            if lo <= t < hi and not lo <= a < hi:
+                return True
+        if w >> 26 == 15:
+            h, rt = (w & 0xFFFF) << 16, (w >> 16) & 31
+            for v in W[i + 1:i + 24]:
+                if (v >> 21) & 31 == rt and v >> 26 in (9, 13, 0x20, 0x21, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2B):
+                    imm = v & 0xFFFF
+                    if imm & 0x8000 and v >> 26 != 13:
+                        imm -= 0x10000
+                    if lo <= (h + imm) & 0xFFFFFFFF < hi:
+                        return True
+                    break
+    return False
+
+
 def patch_front(front):
     front = bytearray(front)
     off = lambda a: a - FRONT_BASE
@@ -150,7 +191,7 @@ def patch_front(front):
         ('lw', 't0', 4, 's4'), ('addiu', 't1', 'zero', 16),                # roster at *(root+4), 16 slots
         (':', 'slot'), ('lbu', 't2', 0, 't0'), ('lbu', 't3', 2, 't0'),
         ('beq', 't2', 'zero', 'next'), ('nop',), ('beq', 't3', 'zero', 'next'), ('nop',),
-        ('addiu', 't4', 't0', 3), ('addu', 't5', 'zero', 'zero'), ('addiu', 't6', 'zero', 17),
+        (':', 'hashstart'), ('addiu', 't4', 't0', 3), ('addu', 't5', 'zero', 'zero'), ('addiu', 't6', 'zero', 17),
         (':', 'hash'), ('lbu', 't7', 0, 't4'), ('nop',), ('beq', 't7', 'zero', 'look'), ('sll', 't8', 't5', 5),
         ('subu', 't5', 't8', 't5'), ('addu', 't5', 't5', 't7'), ('addiu', 't6', 't6', -1),
         ('bne', 't6', 'zero', 'hash'), ('addiu', 't4', 't4', 1),
@@ -169,10 +210,66 @@ def patch_front(front):
     assert hashes + len(data) <= CAVE_VOICE_END
     front[off(CAVE_VOICE):off(CAVE_VOICE_END)] = (voice + data).ljust(CAVE_VOICE_END - CAVE_VOICE, b'\0')
 
+
     th2, tl2 = hi_lo(TEAM_DATA)
     put(0x800650A4, 0x3C020000 | th2); put(0x800650A8, 0x24500000 | tl2)   # lui v0, hi; addiu s0, v0, lo
+
+    # ---- Quick Match: both teams are random roster teams, the voice follows the player's team (QSLOT)
+    assert word(0x800650A8) == 0x24500000 | hi_lo(TEAM_DATA)[1], 'default table must have moved first'
+    assert not refs_into(front, CAVE_QA, CAVE_QB_END), 'old team table still referenced'
+    assert word(0x8007502C) == 0x3C02800A and word(0x80075034) == 0x2457BEE8 and word(0x8007505C) == 0xAFBF005C
+    assert word(0x80075078) == 0x1660000C and word(0x800750B0) == jal(STRCPY) and word(0x800750B8) == 0x02E09021
+    assert word(0x800750CC) == 0x1660000B
+    part2_len, qcode_len = 34 * 4, 17 * 4
+    qcode_at = CAVE_QB + part2_len; qarr = qcode_at + qcode_len; qslot = qarr + 40
+    assert qslot + 4 <= CAVE_QB_END
+    rh, rl = hi_lo(qarr); sh, sl = hi_lo(qslot); ch, cl = hi_lo(CTX)
+    part2, _ = assemble(CAVE_QB, [                                        # s0 = roster, s2 = player slot, v1 = cpu slot
+        ('lui', 't0', sh), ('sw', 's2', sl, 't0'),
+        ('lui', 't3', rh), ('addiu', 't3', 't3', rl), ('addu', 't5', 's2', 'zero'), ('addiu', 't7', 'zero', 2),
+        (':', 'team'), ('addiu', 't2', 'zero', 0x394), ('mult', 't5', 't2'), ('mflo', 't1'), ('addu', 't1', 's0', 't1'),
+        ('addiu', 't2', 't1', 3), ('sw', 't2', 0, 't3'), ('addiu', 't2', 't1', 0x14), ('sw', 't2', 4, 't3'),
+        ('addiu', 't2', 't1', 0x25), ('sw', 't2', 8, 't3'), ('addiu', 't2', 't1', 0x36), ('sw', 't2', 12, 't3'),
+        ('addiu', 't2', 't1', 0x47), ('sw', 't2', 16, 't3'),
+        ('addiu', 't3', 't3', 20), ('addu', 't5', 'v1', 'zero'), ('addiu', 't7', 't7', -1), ('bne', 't7', 'zero', 'team'), ('nop',),
+        ('lw', 't9', 0x1C, 'sp'), ('lw', 's0', 0x18, 'sp'), ('lw', 's1', 0x14, 'sp'), ('lw', 's2', 0x10, 'sp'), ('addiu', 'sp', 'sp', 0x20),
+        ('lw', 'ra', 0x5C, 'sp'), ('lui', 's7', rh), ('jr', 't9'), ('addiu', 's7', 's7', rl),   # ra = the builder's own
+    ])
+    assert len(part2) == part2_len, len(part2)
+    part1, _ = assemble(CAVE_QA, [
+        ('addiu', 'sp', 'sp', -0x20), ('sw', 'ra', 0x1C, 'sp'), ('sw', 's0', 0x18, 'sp'), ('sw', 's1', 0x14, 'sp'), ('sw', 's2', 0x10, 'sp'),
+        ('lui', 't0', ch), ('lw', 't0', cl, 't0'), ('addiu', 's2', 'zero', -1), ('lw', 's0', 4, 't0'),   # roster = *(ctx+4)
+        ('addiu', 's1', 'zero', 64),
+        (':', 'pick'), ('jal', RAND), ('nop',),
+        ('andi', 'v0', 'v0', 15), ('addiu', 't2', 'zero', 0x394), ('mult', 'v0', 't2'), ('mflo', 't1'), ('addu', 't1', 's0', 't1'),
+        ('lbu', 't2', 0, 't1'), ('addiu', 's1', 's1', -1),
+        ('beq', 't2', 'zero', 'retry'), ('nop',), ('beq', 'v0', 's2', 'retry'), ('nop',),
+        ('bltz', 's2', 'seta'), ('nop',),
+        ('j', CAVE_QB), ('addu', 'v1', 'v0', 'zero'),
+        (':', 'seta'), ('addu', 's2', 'v0', 'zero'),
+        (':', 'retry'), ('bne', 's1', 'zero', 'pick'), ('addiu', 'v1', 'zero', 1),          # v1 is set again on success
+        ('j', CAVE_QB), ('addiu', 's2', 'zero', 0),                                         # fallback: slots 0 and 1
+    ])
+    assert CAVE_QA + len(part1) <= CAVE_QA_END, len(part1)
+    qcode, ql = assemble(qcode_at, [
+        (':', 'qname'), ('addu', 's2', 's7', 'zero'), ('j', STRCPY), ('addiu', 's7', 's7', 20),
+        (':', 'qcheck'), ('lui', 't0', sh), ('lw', 't1', sl, 't0'), ('nop',), ('bltz', 't1', 'scan'), ('nop',),
+        ('lw', 't0', 4, 's4'), ('addiu', 't2', 'zero', 0x394), ('mult', 't1', 't2'), ('mflo', 't2'), ('addu', 't0', 't0', 't2'),
+        ('j', labels['hashstart']), ('nop',),
+        (':', 'scan'), ('j', CAVE_VOICE), ('nop',),
+    ])
+    assert len(qcode) == qcode_len, len(qcode)
+    front[off(CAVE_QA):off(CAVE_QA_END)] = part1.ljust(CAVE_QA_END - CAVE_QA, b'\0')
+    front[off(CAVE_QB):off(CAVE_QB_END)] = (part2 + qcode + bytes(40) + struct.pack('<i', -1)).ljust(CAVE_QB_END - CAVE_QB, b'\0')
+    put(0x8007502C, 0xAFBF005C)                       # sw ra, 0x5c(sp) before our call (picker restores it)
+    put(0x80075034, jal(CAVE_QA))                     # s7 = QARR (player team then cpu team)
+    put(0x80075078, 0x1000000C)                       # team name: always from the table (no "Player 1")
+    put(0x800750B0, jal(ql['qname']))                 # s2 = s7, s7 += 20, then strcpy
+    put(0x800750B8, 0)
+    put(0x800750CC, 0x1000000B)                       # worm names: always from the table (no "Worm %d")
+
     put(0x800651B4, 0x26A20280)                                          # loop end: 16 entries
-    put(RANDOM_AT, (2 << 26) | ((CAVE_VOICE >> 2) & 0x3FFFFFF)); put(RANDOM_AT + 4, 0)
+    put(RANDOM_AT, (2 << 26) | ((ql['qcheck'] >> 2) & 0x3FFFFFF)); put(RANDOM_AT + 4, 0)
     return bytes(front)
 
 
