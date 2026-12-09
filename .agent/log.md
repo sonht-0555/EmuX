@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-09 | ✓ | worms    | giọng W.M.D to hơn: đo RMS phần có tiếng: W.M.D -14.5 dBFS vs gốc WWP -13.2 (W.M.D nhiều đỉnh nên chuẩn hoá theo đỉnh bị nhỏ). add_wmd_speech.py: nén+limit (acompressor/alimiter) lúc mã hoá, TARGET_RMS 5000→6800 → W.M.D -12.8 (dải -14.2..-12.4, sd/bộ ≤1.2), đỉnh -0.9. Gốc chênh giữa các bộ 5.7 dB, W.M.D đều hơn | —
 2026-12-09 | ✓ | worms    | WWP Quick Match: 2 đội bốc ngẫu nhiên từ danh sách đội (thay 'Player 1'/'Morning Glory'), tên đội+sâu lấy từ ô đó, giọng theo đội người chơi (QSLOT). Code ở bảng đội mặc định cũ 0x8009BBC4 (hết dùng sau khi bảng dời sang 0x8009D410). Test Chrome: Boffins vs Les Escargots → SoulMan; Tanked Up vs Los Gusanos → RussianFemale. File iCloud/Worm_WP02.chd | —
 2026-12-09 | ✗ | worms    | FRONT 0x8004F620..0x8004F690 và 0x80054E44..0x80054EC4 trông như hàm chết (không ai gọi/nhảy/trỏ) nhưng ghi code vào là treo ngay lúc khởi động (lấp 'j self' thì không treo → game đọc như dữ liệu). 0x8008F96C bị nhánh từ hàm trước nhảy vào. Đừng dùng mấy chỗ này | —
 2026-12-09 | ~ | worms    | nghiên cứu thay toàn bộ SFX + nhạc bằng W.M.D (agent, chưa build): EFFECT 94 dòng (16 loop, id = dòng+1, phát qua 0x8004A9E4), phương án F vừa 256 KB ≤ 271632; nhạc MUSIC1/2.XA 8 kênh 37.8 kHz, bảng thời lượng FRONT 0x8009BEAC, psxavenc build được. Báo cáo + file: scratchpad/sfx_research (tạm, nên chép vào .agent nếu làm tiếp). Cần ghi sound id lúc chạy để chốt nhãn | —

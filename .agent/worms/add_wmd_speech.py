@@ -64,7 +64,7 @@ assert len(SLOTS) == 46
 
 BUDGET = 232864              # biggest stock bank (DANISH): known to fit next to EFFECT.SND in SPU RAM
 MAX_RATE = 22050
-TARGET_RMS, MAX_PEAK = 5000, 30000   # stock ENGLISH bank: median RMS ~4950, peak ~23000
+TARGET_RMS, MAX_PEAK = 6800, 30000   # stock banks: active-part RMS -13.2 dBFS median; this lands W.M.D near -11.5
 RANDOM_INDEX = 35
 LABEL = b'W.M.D Random\0'
 
@@ -120,10 +120,14 @@ def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def trimmed_pcm(wav, rate):
-    """Trim silence at both ends, resample, return s16 samples."""
+def trimmed_pcm(wav, rate, loud=False):
+    """Trim silence at both ends, resample, return s16 samples. loud: compress + limit first (W.M.D lines are peaky,
+    so peak-capped normalising left them ~1.5 dB quieter than the stock banks; measured 2026-12-09)."""
     af = ('silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
           'silenceremove=start_periods=1:start_threshold=-45dB,areverse,highpass=f=70')
+    if loud:
+        af += ',acompressor=threshold=0.125:ratio=3:attack=4:release=80:makeup=2,alimiter=limit=0.89:attack=2:release=40'
+
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', wav, '-af', af, '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'],
                        check=True, capture_output=True)
     return list(array.array('h', r.stdout))
@@ -159,7 +163,7 @@ def build_bank(bank_file, tmp):
     while True:
         snd = bytearray(); off = {}
         for c in clips:
-            off[c] = len(snd); snd += adpcm_encode(normalize(trimmed_pcm(lines[c], rate)))
+            off[c] = len(snd); snd += adpcm_encode(normalize(trimmed_pcm(lines[c], rate, loud=True)))
         if len(snd) <= BUDGET:
             break
         rate -= 250
