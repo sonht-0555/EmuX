@@ -9,6 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-09 | ✓ | worms    | ROM Worms PS1: số đếm ngược lệch 1px ở 20–29 (và 10–19) do font số của đồng hồ (4 font FNT id 8–11 trong mỗi GAME*.BIN, RAM 0x80122CEC..) có '1','2' rộng 7 còn số khác 8, bước nhảy = rộng+1. Nới '1','2' lên 8 (thêm cột nền trái, h0 5→4), xoá 1 điểm AA mờ góc trên trái '2', xếp lại bitmap chồng nhau cho vừa 828 byte. File: ~/Downloads/Worms World Party (USA) [timer fixed].chd. Script: .agent/worms/patch_timer_font.py (chạy trên bin đã vá vị trí bằng patch_timer_position.py) | —
+2026-12-09 | ✗ | worms    | thử sửa rung số đồng hồ bằng làm tròn X nguyên px / ép độ rộng ảnh chữ lẻ / đổi font 7px: không ăn, gốc là độ rộng glyph số trong font riêng của đồng hồ | —
 2026-12-09 | ✓ | color    | filter wful đậm hơn: saturate 0.8 → 0.9, sepia giữ 0.2 (đã so thêm 1.0) | EmuX_9.86
 2026-12-09 | ✗ | color    | thử sepia 0.2 → 0.25 cho ấm hơn: hiểu sai ý, người dùng muốn đậm hơn chứ không phải ấm (sepia làm nhạt) | EmuX_9.85
 2026-12-09 | ✓ | loading  | sửa đôi khi đứng không vào được game: switch0 nằm trong page00 nên bấm đổi bộ vẽ 2 lần liền lúc đang tải bị hiểu là 'chạm 2 lần để chơi tiếp' → resumeGame chạy vòng lặp khi core chưa nạp game. Chặn lan sự kiện ở switch0 + cờ window.gameLoading (initCore) để page00 bỏ qua chạm 2 lần khi đang tải; giữ 1 giây gameBack vẫn dùng được. Test Chrome với Worms: trước sửa có lỗi resumeGame, sau sửa 6/6 vào game, pause/chạm 2 lần vẫn chạy. Safari Mac không mở được phiên tự động (safaridriver hết thời gian) | EmuX_9.84
