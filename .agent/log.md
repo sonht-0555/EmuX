@@ -9,7 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
-2026-12-09 | ✓ | color    | filter trong wful ấm hơn chút: sepia 0.2 → 0.25 (đã so thêm mức 0.3) | EmuX_9.85
+2026-12-09 | ✓ | color    | filter wful đậm hơn: saturate 0.8 → 0.9, sepia giữ 0.2 (đã so thêm 1.0) | EmuX_9.86
+2026-12-09 | ✗ | color    | thử sepia 0.2 → 0.25 cho ấm hơn: hiểu sai ý, người dùng muốn đậm hơn chứ không phải ấm (sepia làm nhạt) | EmuX_9.85
 2026-12-09 | ✓ | loading  | sửa đôi khi đứng không vào được game: switch0 nằm trong page00 nên bấm đổi bộ vẽ 2 lần liền lúc đang tải bị hiểu là 'chạm 2 lần để chơi tiếp' → resumeGame chạy vòng lặp khi core chưa nạp game. Chặn lan sự kiện ở switch0 + cờ window.gameLoading (initCore) để page00 bỏ qua chạm 2 lần khi đang tải; giữ 1 giây gameBack vẫn dùng được. Test Chrome với Worms: trước sửa có lỗi resumeGame, sau sửa 6/6 vào game, pause/chạm 2 lần vẫn chạy. Safari Mac không mở được phiên tự động (safaridriver hết thời gian) | EmuX_9.84
 2026-12-09 | ✓ | color    | bỏ bộ màu GBA LCD dùng chung; wful dựng lại filter CSS [fil] của người dùng (contrast 1.2, saturate 0.8, sepia 0.2) + gamma: console/arcade/máy khác 1.25, GBA 1.5; GBC giữ GBC LCD (SkyEmu), NDS và GB giữ gốc. Chỉ áp trong wful.js. Đã thử 3 bộ khác (Gốc / CRT NTSC-U / NTSC-J, GBA SP, GBC dịu, bảng màu DMG/Pocket/Light): người dùng chọn filter của mình | EmuX_9.83
 2026-12-08 | ✓ | shader   | Royale đổi thành: vạch quét CRT y nguyên + mặt nạ sọc dọc RGB (người dùng thích kiểu sọc của Royale, không cần tia béo); bỏ tia đổi độ rộng; GPU ngang CRT (0,128 so với 0,125 ms) | EmuX_9.99
