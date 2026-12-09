@@ -9,6 +9,7 @@ const api = {
 };
 // ===== quickHash =====
 function quickHash(buffer) {
+    if (buffer instanceof Blob) return 'b' + buffer.size;
     let hash = 2166136261, bytes = new Uint8Array(buffer), step = bytes.length > 65536 ? Math.floor(bytes.length / 1024) : 1;
     for (let i = 0; i < bytes.length; i += step) hash = Math.imul(hash ^ bytes[i], 16777619);
     return (hash >>> 0).toString(36) + bytes.length;

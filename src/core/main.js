@@ -34,7 +34,7 @@ function findCore(name, data) {
     const id = local(name) === 'mame' ? 'mame' : 'fbneo';
     return {config: CORE_CONFIG.find(c => c.id === id), data, name};
 }
-const AUTO_OPEN_MAX = 200 * 1024 * 1024;
+const AUTO_OPEN_MAX = 150 * 1024 * 1024;
 // ===== inputGame =====
 async function inputGame(event) {
     const file = event.target.files[0], storeName = storeForFilename(file.name);
@@ -47,11 +47,12 @@ async function inputGame(event) {
         if (autoOpen) await initCore(file);
         return;
     }
-    await emuxDB(await file.arrayBuffer(), file.name);
     if (!autoOpen) {
+        await emuxDB(file, file.name);
         if (typeof listGame === 'function') listGame();
         return;
     }
+    await emuxDB(await file.arrayBuffer(), file.name);
     if (storeName === 'games') await initCore(file);
 }
 // ===== loadGame =====
