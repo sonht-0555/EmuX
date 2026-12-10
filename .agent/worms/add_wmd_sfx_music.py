@@ -121,7 +121,7 @@ SFX = [
     'MineTick',                              # 62 certain WA PC: MINETICK.WAV (khớp sóng âm 0.997); trước: mìn tích tắc
     'MineDud',                               # 63 match   WA PC: MINEDUD.WAV (khớp sóng âm 0.992); trước: lửa tắt (PX 90)
     'HomingMissileLockOnOneShot',            # 64 match   WA PC: WEAPONHOMING.WAV (khớp sóng âm 0.998); trước: bíp tên lửa dẫn đường (PX 91)
-    'Crafting_Reject',                       # 65 match   WA PC: PAUSETICK.WAV (khớp sóng âm 1.0); trước: bíp trầm: chỗ đặt không hợp lệ (PX 92; CPU lặp mỗi 1 s)
+    'HotSeatTick',                           # 65 certain WA PC: PAUSETICK.WAV (khớp sóng âm 1.0); log: 4 tiếng cách 1 s ở đầu mỗi lượt = đếm hot-seat (người dùng nghe ra, 2026-12-10)
     'TurnTimeLowTick',                       # 66 certain WA PC: TIMERTICK.WAV (khớp sóng âm 0.998); trước: bíp 5 giây cuối lượt
     'GrenadeThrow',                          # 67 certain WA PC: BaseBallBatRelease.wav (khớp sóng âm 0.993); trước: ném / vung (Grenade, Cluster, Banana, Holy, Axe, Bat)
     'BaseballBatImpact',                     # 68 match   WA PC: BaseBallBatImpact.wav (khớp sóng âm 0.99); trước: gậy bóng chày trúng (PX 97)
@@ -165,7 +165,7 @@ MENU = [
     ('Frontend', 'UI_Reject'),               # 1  0.42 s 11 kHz = WA FESfx increaseiconnumber (increase / toggle on)
     ('Frontend', 'UI_Generic_Pos'),          # 2  0.84 s bright swell (confirm / open?)
     ('Frontend', 'UI_Select'),               # 3  0.61 s loud low hit (select)
-    ('Gameplay', 'HotSeatTick'),             # 4  0.22 s tick = WA FESfx negative-soft; also the in-game hot-seat countdown (user, 2026-12-10)
+    ('Gameplay', 'HudIn'),                   # 4  0.22 s tick = WA FESfx negative-soft (decrease / toggle off)
     ('Fanfares', 'Worms'),                   # 5  4.6 s loud jingle
     ('Frontend', 'UI_Armageddon_Fanfare'),   # 6  3.7 s loud jingle
     ('Fanfares', 'AveyardRiff'),             # 7  5.5 s loud jingle

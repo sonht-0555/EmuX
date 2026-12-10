@@ -69,7 +69,7 @@ Tên thật mỗi dòng có được bằng cách so sóng âm từng dòng EFFE
 | 62 | MINETICK.WAV (0.997) | certain | 'MineTick' |
 | 63 | MINEDUD.WAV (0.992) | match | 'MineDud' |
 | 64 | WEAPONHOMING.WAV (0.998) | match | 'HomingMissileLockOnOneShot' |
-| 65 | PAUSETICK.WAV (1.0) | match | 'Crafting_Reject' |
+| 65 | PAUSETICK.WAV (1.0) | certain | 'HotSeatTick' (đếm 4 tiếng/1 s đầu lượt) |
 | 66 | TIMERTICK.WAV (0.998) | certain | 'TurnTimeLowTick' |
 | 67 | BaseBallBatRelease.wav (0.993) | certain | 'GrenadeThrow' |
 | 68 | BaseBallBatImpact.wav (0.99) | match | 'BaseballBatImpact' |

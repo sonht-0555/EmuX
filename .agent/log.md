@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | Worm_WP10.chd (iCloud): tiếng đếm đầu lượt thật ra là EFFECT dòng 65 (WA PAUSETICK; log id 66: 4 tiếng cách 1 s đầu mỗi lượt), không phải MENUSND 4 → dòng 65 Crafting_Reject → HotSeatTick; menu4 trả về HudIn (WP09 đổi nhầm) | —
 2026-12-10 | ✓ | worms    | Worm_WP09.chd (iCloud): MENUSND 4 = tiếng đếm 3 giây đầu lượt (người dùng nghe ra; khớp sóng 1.0 với WA FESfx negative-soft, không có trong EFFECT → game dùng MENUSND trong trận) → W.M.D Gameplay/HotSeatTick thay HudIn; menu1 thật ra là increaseiconnumber (tăng/bật), vẫn để UI_Reject | —
 2026-12-10 | ✓ | worms    | Worm_WP08.chd (iCloud): mix theo W.M.D (giọng TARGET_RMS 6800→4300, ~−4 dB; nhạc thêm ~−1.4 dB, offset −4.4/−4.7) + giọng mặc định "W.M.D Random" (35): sửa bảng ngôn ngữ→giọng 0x80098DD4 (English 30) thành 35, bỏ hook trong builder (vô tác dụng vì 0x80054164 ghi đè theo ngôn ngữ); test headless profile mới: speech 35, Quick Match chạy | —
 2026-12-10 | ? | worms    | "16:9": EmuX chưa có tùy chọn tỷ lệ, WWP không có widescreen → chỉ kéo giãn; chờ người dùng xác nhận | —
