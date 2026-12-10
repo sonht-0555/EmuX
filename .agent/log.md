@@ -9,6 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | iCloud: Worm_WP01_backup_truoc_map.chd = bản trước khi thêm map W.M.D (teams4 + sfx, người dùng xin để sao lưu) | —
+2026-12-10 | ✗ | worms    | chụp map W.M.D trong trận headless: tới được Custom Terrain (mỗi lần nhấn xuống đi 3 mục; 7 lần từ Artclass → WMD Russia/Mexico, chọn bằng ✕, △ quay ra), thêm đội được, nhưng chưa tìm ra nút bắt đầu trận (Start/✓ không vào) → người dùng tự test | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd (iCloud): 3 map W.M.D (add_wmd_maps.py, chạy sau cùng) thay W1-W3 (Tomato Patch, Flower Bed, Bookshelf) → "WMD Jungle/Russia/Mexico" ghép từ tpage_4/27/20, bỏ mảnh collision, mảnh nền xanh, mảnh hình chữ nhật; cùng kích thước file nên bảng 339 file không đổi; tên đóng gói lại trong blob CAVE_NAMES. Quick Match vẫn chạy; chưa test vào map W.M.D (Custom Terrain) headless | —
 2026-12-10 | ~ | worms    | map W.M.D: IMG trên PS1 = "IMG\x1a", size, bpp 8, flags 0x80, u16 64 màu (index 0 = trong suốt), RGB×64, u16 960×348, dữ liệu thô. Ghép thử đảo từ mảnh địa hình W.M.D (tpage_4 rừng, 27 Nga, 20 Mexico; scratchpad maps/compose.py), lượng tử 63 màu → ~/Downloads/WWP_map_WMD_xem_truoc.png; chờ người dùng duyệt. Giới hạn 339 file: muốn thêm map phải thay map có sẵn | —
 2026-12-10 | ✗ | worms    | sâu W.M.D pixel art tự vẽ (A viền / B không viền): người dùng chê xấu; tìm sprite W.M.D trên mạng (spriters-resource, itch.io, opengameart, fandom): không có bản rip/fan sprite cỡ nhỏ nào của sâu W.M.D → giữ sprite WWP | —
