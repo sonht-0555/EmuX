@@ -162,10 +162,10 @@ EFFECT_SIZE = 271632
 MENU_SIZE, MENU_HEAD, MENU_DATA = 257460, 84, 257376
 MENU = [
     ('Frontend', 'UI_Tab'),                  # 0  0.38 s 11 kHz short click (cursor move?); UI_Highlight is only ~20 ms
-    ('Frontend', 'UI_Reject'),               # 1  0.42 s 11 kHz (back / cancel?)
+    ('Frontend', 'UI_Reject'),               # 1  0.42 s 11 kHz = WA FESfx increaseiconnumber (increase / toggle on)
     ('Frontend', 'UI_Generic_Pos'),          # 2  0.84 s bright swell (confirm / open?)
     ('Frontend', 'UI_Select'),               # 3  0.61 s loud low hit (select)
-    ('Gameplay', 'HudIn'),                   # 4  0.22 s tick (tab / toggle?)
+    ('Gameplay', 'HotSeatTick'),             # 4  0.22 s tick = WA FESfx negative-soft; also the in-game hot-seat countdown (user, 2026-12-10)
     ('Fanfares', 'Worms'),                   # 5  4.6 s loud jingle
     ('Frontend', 'UI_Armageddon_Fanfare'),   # 6  3.7 s loud jingle
     ('Fanfares', 'AveyardRiff'),             # 7  5.5 s loud jingle
