@@ -378,6 +378,11 @@ def duration(wav):
     return float(run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav]).stdout)
 
 
+# tanh drive cap over the clean (peak-limited) gain. Was 8x: 48/94 lines ran 3-13 dB into the clipper and the user
+# heard it as muddy / buzzy (2026-12-10). 1.26x = 2 dB; lines that still miss the stock RMS just stay a bit quieter.
+MAX_DRIVE = 1.26
+
+
 def fit(pcm, ref, rate, dur, loop):
     """Cut / loop a W.M.D clip to dur seconds and match the loudness of the stock line ref (decoded PCM)."""
     ref_rms, ref_peak = stats(ref)
@@ -407,7 +412,7 @@ def fit(pcm, ref, rate, dur, loop):
     if g * peak <= lim:
         return [int(v * g) for v in seg]
     clip = lambda d: [int(lim * math.tanh(v * d / lim)) for v in seg]   # W.M.D clips have more crest: soft-clip (tanh)
-    lo, hi = lim / peak, 8 * lim / peak                                  # drive <= 8x the clean gain
+    lo, hi = lim / peak, MAX_DRIVE * lim / peak                          # gentle only: more drive = audible buzz
     for _ in range(12):                 # drive that brings the RMS to the stock line
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if stats(clip(mid))[0] < ref_rms else (lo, mid)
