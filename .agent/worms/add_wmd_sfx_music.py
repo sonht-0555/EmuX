@@ -14,7 +14,10 @@ Sound effects
   <= 271632 B; the file keeps its size (zero padded) and IDX end offset 271632.
 - Line meanings are not in the code (the play function 0x8004A9E4 is only reached through a vtable). They come from a
   runtime log (EmuX, Quick Match: poll the GAME sound object, vtable 0x80128504, 16 voices at obj+4+24*k, low 16 bits
-  of the first word = sound id) while each weapon was used; lines never heard are matched by duration / loop /
+  of the first word = sound id) while each weapon was used. All weapons were unlocked for the log by poking RAM:
+  per-team ammo int32[67] at 0x8014E918 + team*0x218 (-1 = infinite), delay int32[67] right after it, and the
+  scheme ammo int16[67] at 0x8003004A / 0x80030158; the weapon grid shows weapon k at row k//7, column k%7.
+  Lines never heard use the Project X sound list (WA order, matches PS1 lines 30..70) or duration / loop /
   envelope ("guess" in SFX). Every line gets a W.M.D clip, the footsteps (91/92) included.
 - Every line keeps its stock duration ("plan F"); 4000/6000 Hz lines go to 8000 Hz. Explosions get 1.5x their
   stock length and very short clicks a few times theirs (EXTEND) when it still fits. Loudness follows the stock line RMS; when the stock peak would be exceeded the clip is soft-clipped (tanh, drive chosen to reach the stock RMS, at most 8x).
@@ -49,119 +52,120 @@ PSXAVENC = os.environ.get('PSXAVENC') or shutil.which('psxavenc') or os.path.joi
     os.path.dirname(os.path.abspath(__file__)), 'ext/psxavenc/build/psxavenc')
 
 # line -> W.M.D Gameplay.bank clip, or (clip, pitch factor). Every line is W.M.D (no stock bytes kept).
-# Evidence: certain/likely = runtime sound-id log in a Quick Match (GAME sound object, id = line + 1), guess = picked by
-# duration / loop / envelope only. Comment = evidence level and event.
+# Evidence: certain = runtime sound-id log (EmuX Quick Match, every weapon unlocked by RAM poke, id = line + 1);
+# likely = log not clean, or the Project X sound list (Steam thread "Project X Sound List", 2017; WA ids, same order
+# as PS1 from line 30 to 70 with a growing offset) plus a matching duration; guess = duration / loop / envelope only.
 SFX = [
-    'ArmageddonRumbleLoop',                  #  0 guess   loop trầm 4 kHz 1.5 s (chưa bắt được; có thể napalm/động cơ)
-    'BulletDebris_03',                       #  1 guess   tiếng ngắn 0.36 s 11 kHz sáng
-    'WormDoubleJump_02',                     #  2 guess   0.58 s 11 kHz (nhảy lộn ngược / lò xo?)
-    'WormDoubleJump_01',                     #  3 guess   0.55 s 11 kHz (WormSpring?)
-    'WormImpact_01',                         #  4 guess   0.16 s 11 kHz (va chạm worm?)
-    'WormImpact_03',                         #  5 guess   0.60 s 11 kHz (worm bị hất văng?)
-    'HudIn',                                 #  6 guess   0.33 s nhỏ (con trỏ / HUD?)
-    'PowerUpBar',                            #  7 guess   0.70 s (ThrowPowerUp?) - giữ ✕ nạp lực không phát nó
-    'GrenadeThrow',                          #  8 guess   0.17 s (ThrowRelease?)
-    'HomingMissileFire',                     #  9 guess   1.34 s (tên lửa dẫn đường / RocketPowerUp?)
-    'GrenadeImpactSoil_03',                  # 10 guess   0.28 s cộp trầm (GrenadeImpact?)
+    'SinkBubbles_02',                        #  0 guess   loop dưới nước? (PX 4 "Underwater", chưa nghe thấy)
+    'WormDoubleJump_03',                     #  1 guess   tiếng worm (PX 9-14: rơi lộn ngược / hắt hơi?)
+    'WormDoubleJump_02',                     #  2 guess   tiếng worm (PX 9-14?)
+    'WormDoubleJump_01',                     #  3 guess   tiếng worm (PX 9-14?)
+    'WormImpact_01',                         #  4 guess   tiếng worm (PX 9-14?)
+    'OrcA_02',                               #  5 certain worm ho (khí Skunk)
+    'OrcC_02',                               #  6 certain worm ho (khí Skunk)
+    'OrcA_01',                               #  7 likely  ho / thở hắt (PX 15-19, ngay sau 5/6)
+    'OrcC_01',                               #  8 likely  ho / thở khò khè (PX 15-19)
+    'ElectroMagnetPulse',                    #  9 certain Freeze
+    'BunkerBusterImpact',                    # 10 certain Nuclear Test bắt đầu (chớp nổ)
     'BlowTorchLoop',                         # 11 certain BlowTorch chạy (loop)
-    'WormImpact_02',                         # 12 certain worm tiếp đất sau nhảy; cũng lặp khi đu dây ninja
-    'JetPackThrustLoop',                     # 13 guess   loop 0.9 s (JetPack?)
-    'SheepLaunch_01',                        # 14 guess   0.70 s tiếng vút (RocketRelease / SuperSheep?)
-    'AirstrikePassBy_LR',                    # 15 guess   1.7 s (máy bay Air Strike?)
-    'SinkBubbles_01',                        # 16 guess   loop rất nhỏ (dưới nước?)
-    'AirplaneHatch',                         # 17 guess   0.16 s
-    'FireLoop_Lrg_01',                       # 18 guess   loop ồn 1 s 11 kHz (lửa / súng phun lửa?)
-    'FireLoop_Small_01',                     # 19 guess   loop 1.1 s (lửa nhỏ?)
-    'CratePickUpWeap',                       # 20 guess   0.19 s nhỏ (nhặt thùng - Collect?)
-    'FireLoop_Med_01',                       # 21 likely  loop đổi cao độ liên tục sau khi thắng / đầu hàng
-    'ElectroMagnetLoop',                     # 22 guess   loop trầm 4 kHz 1.5 s
-    'MineImpactSoil_01',                     # 23 guess   0.24 s (mìn rơi chạm đất?)
-    'FireHiss_01',                           # 24 guess   1 s (xèo lửa - Sizzle?)
-    'OilDrumImpact',                         # 25 guess   0.26 s (thùng dầu bị va?)
-    'BaseballBatImpact',                     # 26 guess   0.78 s (gậy bóng chày trúng worm?)
-    'TeleportAccept',                        # 27 guess   0.23 s (vài giây sau dịch chuyển)
-    'NinjaRopeStress_01',                    # 28 guess   0.70 s (dây ninja?)
-    'FirePunchImpact',                       # 29 guess   0.77 s (Fire Punch trúng?)
-    'SheepIdleBaa_01',                       # 30 certain cừu kêu khi chạy (Sheep)
-    'SheepIdleBaa_05',                       # 31 guess   0.78 s 4 kHz (cừu khác / Super Sheep?)
-    'AirStrikeWhistle',                      # 32 likely  1.9 s khi thùng hàng thả dù xuống
-    'WormsSelectTab',                        # 33 guess   0.045 s click (vài giây sau dịch chuyển)
-    'SplashLarge_01',                        # 34 likely  rơi xuống nước (mảnh vụn / worm)
-    'DPB_SparkLoop_01',                      # 35 guess   loop sáng 16 kHz
-    'HomingMissileLockOnTelemetryLoop',      # 36 guess   loop bíp (khóa mục tiêu homing?)
-    'MechIdleLoop',                          # 37 guess   loop 4 kHz 2 s
-    'GirderRotate',                          # 38 guess   0.27 s
-    'StickGrenadeImpact',                    # 39 guess   0.42 s xung trầm
-    'ParachuteOpen',                         # 40 guess   0.64 s (mở dù?)
-    'ReplayConfirm',                         # 41 guess   0.29 s nhỏ (Communicator?)
+    'WormImpact_02',                         # 12 certain worm chạm đất (sau nhảy, đu dây, rơi)
+    'BazookaShellTail',                      # 13 certain worm bị hất bay / lăn (loop, đổi cao độ)
+    'ArmageddonIncoming_03',                 # 14 certain thiên thạch rơi (Armageddon)
+    'WormSpawn',                             # 15 guess   1.7 s (PX 45 "Round Begins"?)
+    'SheepRunSoilAlt',                       # 16 certain Mole Bomb / Skunk chạy (loop)
+    'MinionsJump',                           # 17 certain Skunk kêu / nhảy
+    'GasReleaseLoop',                        # 18 certain Skunk xả khí (loop)
+    'FireLoop_Small_01',                     # 19 guess   loop 1.1 s (chưa nghe thấy)
+    'MinionsHit_01',                         # 20 certain Mole Bomb kêu
+    'FireLoop_Med_01',                       # 21 certain loop khi trận kết thúc (đội thua hết worm / đầu hàng)
+    'ArmageddonRumbleLoop',                  # 22 certain Earthquake rung (loop; cả Nuclear Test)
+    'BulletDebris_05',                       # 23 guess   0.24 s (chưa nghe thấy)
+    'FireHiss_01',                           # 24 guess   1 s (PX 60 "Tss"?)
+    'OilDrumImpact',                         # 25 guess   0.26 s (chưa nghe thấy)
+    'BaseballBatImpactMetal',                # 26 guess   0.78 s (chưa nghe thấy)
+    'TeleportAccept',                        # 27 guess   0.23 s (chưa nghe thấy)
+    'NinjaRopeStress_01',                    # 28 guess   0.70 s (chưa nghe thấy)
+    'FirePunchImpact',                       # 29 guess   0.77 s (chưa nghe thấy)
+    'SheepIdleBaa_01',                       # 30 certain cừu kêu (Sheep, Sheep Launcher, Super/Aqua Sheep)
+    'SheepIdleBaa_05',                       # 31 certain Homing Pigeon (PX 51 Pigeon Coo)
+    'AirStrikeWhistle',                      # 32 certain máy bay (Air/Mine/Mail/Sheep Strike, Carpet, Mole Squadron; thả thùng)
+    'MingVaseImpact_05',                     # 33 likely  tiếng "pop" (PX 54)
+    'SplashLarge_01',                        # 34 certain rơi xuống nước
+    'FreedomStrikeAnthem',                   # 35 certain Salvation Army (loop nhạc)
+    'HomingReleaseLoop_02',                  # 36 certain Magic Bullet bay (loop bíp)
+    'OldLadyMutter_05',                      # 37 certain Old Woman lẩm bẩm (loop)
+    'WormDoubleJump_02',                     # 38 certain nhảy lộn ngược (backflip)
+    'StickGrenadeImpact',                    # 39 guess   0.42 s (chưa nghe thấy)
+    'WormImpact_03',                         # 40 likely  worm bị hất văng chạm đất (đi trước loop 13)
+    'BulletDebris_02',                       # 41 guess   0.29 s (nghe 1 lần trong chuỗi nổ Banana)
     'DynamiteFuse',                          # 42 certain ngòi Dynamite cháy (loop)
-    'TeleportOut',                           # 43 certain Teleport: tiếng dịch chuyển chính
-    'TeleportAccept',                        # 44 likely  Teleport: bắt đầu (0.4 s trước 43)
-    'Explosion_01',                          # 45 certain nổ (mọi vụ nổ)
-    'Explosion_03',                          # 46 likely  nổ, biến thể 2 (đi cùng 45)
-    'Explosion_05',                          # 47 likely  nổ, biến thể 3 (đi cùng 45)
-    'BazookaFire',                           # 48 certain bắn / ném (Bazooka, Mortar, Grenade, Cluster)
-    'GrenadeImpactSoil_02',                  # 49 likely  đạn Bazooka/Mortar chạm đất ngay trước vụ nổ
-    'StaticWeaponSniperFire_01',             # 50 guess   0.47 s 6 kHz to (Longbow?)
-    ('SheepRunSoilAlt', 1.0),                # 51 guess   loop đi bộ 1.4 s (Skunk / Mole?)
-    'UziFireAlt',                            # 52 certain Uzi bắn (loop)
-    'StaticWeaponFlameLoop',                 # 53 guess   loop to 0.76 s (súng phun lửa?)
-    'ShotgunFire_01',                        # 54 certain Shotgun: phát bắn (0.9 s sau 55)
-    'ShotgunReload_01',                      # 55 certain Shotgun: lên đạn trước khi bắn; cũng nghe lúc thùng rơi
+    'TeleportOut',                           # 43 certain Teleport: worm hiện ra (PX 67)
+    'TeleportAccept',                        # 44 certain Teleport: chọn chỗ (PX 68)
+    'Explosion_01',                          # 45 certain nổ
+    'Explosion_03',                          # 46 certain nổ, biến thể 2
+    'Explosion_05',                          # 47 certain nổ, biến thể 3
+    'PowerUpBar',                            # 48 certain nạp lực khi giữ ✕ (PX 72)
+    'BazookaFire',                           # 49 certain phóng: Bazooka, Mortar, Homing, Magic Bullet, Pigeon, Sheep Launcher
+    'SheepLaunch_01',                        # 50 certain Super Sheep / Aqua Sheep cất cánh (PX 76)
+    'SuperSheepFlapping',                    # 51 certain Super Sheep bay (loop, PX 77)
+    'UziFireAlt',                            # 52 certain Uzi (loop)
+    'MiniGun',                               # 53 certain Minigun (loop)
+    'ShotgunFire_01',                        # 54 certain Shotgun bắn
+    'ShotgunReload_01',                      # 55 certain Shotgun lên đạn
     'StaticWeaponSniperFire_02',             # 56 certain Handgun mỗi phát
     'BunkerBusterDrillLoop',                 # 57 certain Pneumatic Drill (loop)
-    'BulletImpactSoil_01',                   # 58 guess   0.18 s (đạn nảy - Ricochet?)
-    'NinjaRopeFire',                         # 59 likely  Ninja Rope: phóng dây
-    'NinjaRopeImpact_01',                    # 60 likely  Ninja Rope: dây bám
+    'BulletImpactSoil_01',                   # 58 likely  đạn nảy / đất vỡ (PX 83-85)
+    'NinjaRopeFire',                         # 59 certain Ninja Rope phóng dây
+    'NinjaRopeImpact_01',                    # 60 certain Ninja Rope dây bám
     'MineArm',                               # 61 certain mìn kích hoạt
-    'MineTick',                              # 62 certain mìn đếm tích tắc
-    'WormDeath',                             # 63 likely  worm chết (sau Kamikaze)
-    'MiniGun',                               # 64 guess   0.39 s xung to (Minigun?)
-    'WormSelect',                            # 65 guess   0.04 s (đổi worm?)
+    'MineTick',                              # 62 certain mìn tích tắc
+    'FireHiss_02',                           # 63 likely  lửa tắt (PX 90)
+    'HomingMissileLockOn',                   # 64 likely  bíp tên lửa dẫn đường (PX 91)
+    'Crafting_Reject',                       # 65 likely  bíp trầm: chỗ đặt không hợp lệ (PX 92; CPU lặp mỗi 1 s)
     'TurnTimeLowTick',                       # 66 certain bíp 5 giây cuối lượt
-    'BaseballBatThrow',                      # 67 likely  vung đòn (Battle Axe, Baseball Bat; cũng khi lựu đạn chạm lần đầu)
-    'MingVaseSmash_01',                      # 68 guess   0.41 s
-    'ArmageddonExpl_01',                     # 69 guess   2.3 s (Armageddon / Nuke?)
-    'FirePunchThrow',                        # 70 likely  Dragon Ball phóng
-    'FirePunchImpact',                       # 71 guess   0.30 s (đấm trúng?)
-    'Kamikaze',                              # 72 likely  Kamikaze lao đi
-    'FirePunchHeadband',                     # 73 likely  Kamikaze lao đi (đi cùng 72)
-    'BaseballBatHomeRun',                    # 74 guess   0.88 s (BaseBallBatJingle?)
-    'TelepoterIn',                           # 75 guess   0.76 s tăng dần (RocketPowerDown?)
-    'HHGExpl',                               # 76 guess   1.8 s nổ to (Holy Grenade?)
-    'OldLadyMutter_01',                      # 77 guess   0.56 s (Old Woman?)
-    'MineImpactMetal_01',                    # 78 guess   0.10 s
-    'BulletDebris_10',                       # 79 likely  mảnh vụn rơi, lặp dày sau nổ / đạn
-    'CrateImpactHealth_01',                  # 80 guess   0.10 s
-    'CrateImpactWeap_01',                    # 81 likely  thùng hàng tiếp đất
-    'ProdThrow',                             # 82 guess   0.35 s tiếng vút
-    'MingVaseImpact_01',                     # 83 guess   0.36 s (squeak?)
-    'GrenadeImpactSoil_01',                  # 84 certain lựu đạn / dynamite nảy
-    'CrateImpactUtil_01',                    # 85 guess   0.36 s trầm nhỏ
-    'WormsSelectTab',                        # 86 guess   0.02 s click to
-    'GrenadeEquip',                          # 87 certain chọn vũ khí trong bảng
-    'GirderPlace',                           # 88 certain đặt Girder
-    'Crafting_Complete',                     # 89 likely  khi đầu hàng / thắng trận
-    'MineTick',                              # 90 guess   0.03 s tick nhỏ
-    ('WalkExpand', 0.92),                    # 91 certain bước chân (xen kẽ với 92)
-    'WalkExpand',                            # 92 certain bước chân (xen kẽ với 91)
-    'ArmageddonSiren',                       # 93 guess   1.1 s to (StartRound / Sudden Death?)
+    'GrenadeThrow',                          # 67 certain ném / vung (Grenade, Cluster, Banana, Holy, Axe, Bat)
+    'BaseballBatImpact',                     # 68 likely  gậy bóng chày trúng (PX 97)
+    'BaseballBatHomeRun',                    # 69 likely  nhạc home run (PX 98)
+    'FirePunchThrow',                        # 70 certain Dragon Ball phóng (PX 99)
+    'FirePunchImpact',                       # 71 guess   Dragon Ball / Fire Punch trúng? (đứng sau 70)
+    'Kamikaze',                              # 72 certain Kamikaze lao đi
+    'FirePunchHeadband',                     # 73 certain Kamikaze lao đi (đi cùng 72)
+    'MingVaseSmash_01',                      # 74 certain Ming Vase vỡ
+    'DonkeySmash_01',                        # 75 certain Concrete Donkey dập xuống
+    'HHGHallelujah',                         # 76 certain Hallelujah (Holy Grenade, Donkey, Scales of Justice)
+    'HHGImpactSoil_01',                      # 77 certain Holy Grenade nảy
+    'MineImpactMetal_01',                    # 78 guess   0.10 s (chưa nghe thấy)
+    'MineImpactSoil_01',                     # 79 certain mìn / mảnh nhỏ rơi nảy (Mine Strike, sau nổ)
+    'SinkBubbles_03',                        # 80 certain sủi bọt khi worm chìm
+    'CrateImpactWeap_01',                    # 81 likely  vật rơi chạm đất (thùng, thư Mail Strike, đá Earthquake)
+    'BananaBombImpact_01',                   # 82 certain Banana nảy
+    'MingVaseImpact_01',                     # 83 guess   0.36 s (chưa nghe thấy)
+    'GrenadeImpactSoil_01',                  # 84 certain lựu đạn / dynamite / vase nảy
+    'BulletDebris_01',                       # 85 likely  đất đá rơi (Earthquake)
+    'WormsSelectTab',                        # 86 guess   0.02 s click (chưa nghe thấy)
+    'GrenadeEquip',                          # 87 certain chọn vũ khí
+    'GirderPlace',                           # 88 certain đặt Girder / bấm chọn vị trí
+    'WormDeath',                             # 89 certain worm chết (chìm, tự nổ, đầu hàng)
+    'MineTick',                              # 90 guess   0.03 s tick nhỏ (chưa nghe thấy)
+    ('WalkExpand', 0.92),                    # 91 certain bước chân
+    'WalkExpand',                            # 92 certain bước chân
+    'SuddenDeathAlert',                      # 93 likely  Sudden Death bắt đầu? (PX 94; 1.1 s to)
 ]
 assert len(SFX) == 94
 # optional extra length (x stock), tried in this order while the total fits: very short stock clicks first (so the
 # W.M.D clip can ring), then the explosions
-EXTEND = {87: 5.0, 88: 6.0, 86: 3.0, 33: 2.0, 65: 3.0, 84: 2.0, 45: 1.5, 46: 1.5, 47: 1.5, 54: 1.5, 76: 1.5, 69: 1.3}
+EXTEND = {87: 5.0, 88: 6.0, 86: 3.0, 33: 2.0, 65: 4.0, 84: 2.0, 82: 2.0, 77: 2.0, 45: 1.5, 46: 1.5, 47: 1.5, 54: 1.5, 76: 1.5, 69: 1.3}
 EFFECT_SIZE = 271632
 
 # MENUSND.PSB (front end): "SNDP", 9, data size, 9 x (offset, rate), data from byte 84; one-shot SPU ADPCM lines.
 # Line meanings are guesses from duration / envelope (not logged); every line keeps its stock length and rate.
 MENU_SIZE, MENU_HEAD, MENU_DATA = 257460, 84, 257376
 MENU = [
-    ('Frontend', 'UI_Highlight'),            # 0  0.38 s 11 kHz short click (cursor move?)
+    ('Frontend', 'UI_Tab'),                  # 0  0.38 s 11 kHz short click (cursor move?); UI_Highlight is only ~20 ms
     ('Frontend', 'UI_Reject'),               # 1  0.42 s 11 kHz (back / cancel?)
     ('Frontend', 'UI_Generic_Pos'),          # 2  0.84 s bright swell (confirm / open?)
     ('Frontend', 'UI_Select'),               # 3  0.61 s loud low hit (select)
-    ('Frontend', 'UI_Tab'),                  # 4  0.22 s tick (tab / toggle?)
+    ('Gameplay', 'HudIn'),                   # 4  0.22 s tick (tab / toggle?)
     ('Fanfares', 'Worms'),                   # 5  4.6 s loud jingle
     ('Frontend', 'UI_Armageddon_Fanfare'),   # 6  3.7 s loud jingle
     ('Fanfares', 'AveyardRiff'),             # 7  5.5 s loud jingle
