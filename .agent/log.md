@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ~ | worms    | map W.M.D: IMG trên PS1 = "IMG\x1a", size, bpp 8, flags 0x80, u16 64 màu (index 0 = trong suốt), RGB×64, u16 960×348, dữ liệu thô. Ghép thử đảo từ mảnh địa hình W.M.D (tpage_4 rừng, 27 Nga, 20 Mexico; scratchpad maps/compose.py), lượng tử 63 màu → ~/Downloads/WWP_map_WMD_xem_truoc.png; chờ người dùng duyệt. Giới hạn 339 file: muốn thêm map phải thay map có sẵn | —
 2026-12-10 | ✗ | worms    | sâu W.M.D pixel art tự vẽ (A viền / B không viền): người dùng chê xấu; tìm sprite W.M.D trên mạng (spriters-resource, itch.io, opengameart, fandom): không có bản rip/fan sprite cỡ nhỏ nào của sâu W.M.D → giữ sprite WWP | —
 2026-12-10 | ✗ | worms    | bỏ ý thay sprite sâu bằng W.M.D: người dùng xem ảnh ghép thu về cỡ WWP, mắt mũi không rõ bằng sâu WWP vẽ tay → giữ sprite gốc | —
 2026-12-10 | ✓ | worms    | tìm ra asset sâu W.M.D: DataIOS/Bundles/SuperBundle.bdl (XOM "MOIK"), XImage container ở 0x762D77 (tên CH_Worm_01, string 46) = 512x512 ETC2 RGBA8 + mip, dữ liệu từ container+118 (texture2ddecoder.decode_etc2a8). Sâu = mảnh 2D ghép (đầu/miệng, mắt, mày, tay…, *Shape_Trans_WMDWorm) + XAnimClipLibrary. Ảnh ở ~/Downloads/WMD_CH_Worm_01.png, ghép thử ~/Downloads/WWP_con_sau_WMD_xem_truoc_2.png | —
