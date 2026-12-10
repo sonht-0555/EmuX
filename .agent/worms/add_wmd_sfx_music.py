@@ -56,100 +56,100 @@ PSXAVENC = os.environ.get('PSXAVENC') or shutil.which('psxavenc') or os.path.joi
 # likely = log not clean, or the Project X sound list (Steam thread "Project X Sound List", 2017; WA ids, same order
 # as PS1 from line 30 to 70 with a growing offset) plus a matching duration; guess = duration / loop / envelope only.
 SFX = [
-    'SinkBubbles_02',                        #  0 guess   loop dưới nước? (PX 4 "Underwater", chưa nghe thấy)
-    'WormDoubleJump_03',                     #  1 guess   tiếng worm (PX 9-14: rơi lộn ngược / hắt hơi?)
-    'WormDoubleJump_02',                     #  2 guess   tiếng worm (PX 9-14?)
-    'WormDoubleJump_01',                     #  3 guess   tiếng worm (PX 9-14?)
-    'WormImpact_01',                         #  4 guess   tiếng worm (PX 9-14?)
-    'OrcA_02',                               #  5 certain worm ho (khí Skunk)
-    'OrcC_02',                               #  6 certain worm ho (khí Skunk)
-    'OrcA_01',                               #  7 likely  ho / thở hắt (PX 15-19, ngay sau 5/6)
-    'OrcC_01',                               #  8 likely  ho / thở khò khè (PX 15-19)
-    'ElectroMagnetPulse',                    #  9 certain Freeze
-    'BunkerBusterImpact',                    # 10 certain Nuclear Test bắt đầu (chớp nổ)
-    'BlowTorchLoop',                         # 11 certain BlowTorch chạy (loop)
-    'WormImpact_02',                         # 12 certain worm chạm đất (sau nhảy, đu dây, rơi)
-    'BazookaShellTail',                      # 13 certain worm bị hất bay / lăn (loop, đổi cao độ)
-    'ArmageddonIncoming_03',                 # 14 certain thiên thạch rơi (Armageddon)
-    'WormSpawn',                             # 15 guess   1.7 s (PX 45 "Round Begins"?)
-    'SheepRunSoilAlt',                       # 16 certain Mole Bomb / Skunk chạy (loop)
-    'MinionsJump',                           # 17 certain Skunk kêu / nhảy
-    'GasReleaseLoop',                        # 18 certain Skunk xả khí (loop)
-    'FireLoop_Small_01',                     # 19 guess   loop 1.1 s (chưa nghe thấy)
-    'MinionsHit_01',                         # 20 certain Mole Bomb kêu
-    'FireLoop_Med_01',                       # 21 certain loop khi trận kết thúc (đội thua hết worm / đầu hàng)
-    'ArmageddonRumbleLoop',                  # 22 certain Earthquake rung (loop; cả Nuclear Test)
-    'BulletDebris_05',                       # 23 guess   0.24 s (chưa nghe thấy)
-    'FireHiss_01',                           # 24 guess   1 s (PX 60 "Tss"?)
-    'OilDrumImpact',                         # 25 guess   0.26 s (chưa nghe thấy)
-    'BaseballBatImpactMetal',                # 26 guess   0.78 s (chưa nghe thấy)
-    'TeleportAccept',                        # 27 guess   0.23 s (chưa nghe thấy)
-    'NinjaRopeStress_01',                    # 28 guess   0.70 s (chưa nghe thấy)
-    'FirePunchImpact',                       # 29 guess   0.77 s (chưa nghe thấy)
-    'SheepIdleBaa_01',                       # 30 certain cừu kêu (Sheep, Sheep Launcher, Super/Aqua Sheep)
-    'SheepIdleBaa_05',                       # 31 certain Homing Pigeon (PX 51 Pigeon Coo)
-    'AirStrikeWhistle',                      # 32 certain máy bay (Air/Mine/Mail/Sheep Strike, Carpet, Mole Squadron; thả thùng)
-    'MingVaseImpact_05',                     # 33 likely  tiếng "pop" (PX 54)
-    'SplashLarge_01',                        # 34 certain rơi xuống nước
-    'FreedomStrikeAnthem',                   # 35 certain Salvation Army (loop nhạc)
-    'HomingReleaseLoop_02',                  # 36 certain Magic Bullet bay (loop bíp)
-    'OldLadyMutter_05',                      # 37 certain Old Woman lẩm bẩm (loop)
-    'WormDoubleJump_02',                     # 38 certain nhảy lộn ngược (backflip)
-    'StickGrenadeImpact',                    # 39 guess   0.42 s (chưa nghe thấy)
-    'WormImpact_03',                         # 40 likely  worm bị hất văng chạm đất (đi trước loop 13)
-    'BulletDebris_02',                       # 41 guess   0.29 s (nghe 1 lần trong chuỗi nổ Banana)
-    'DynamiteFuse',                          # 42 certain ngòi Dynamite cháy (loop)
-    'TeleportOut',                           # 43 certain Teleport: worm hiện ra (PX 67)
-    'TeleportAccept',                        # 44 certain Teleport: chọn chỗ (PX 68)
-    'Explosion_01',                          # 45 certain nổ
-    'Explosion_03',                          # 46 certain nổ, biến thể 2
-    'Explosion_05',                          # 47 certain nổ, biến thể 3
-    'PowerUpBar',                            # 48 certain nạp lực khi giữ ✕ (PX 72)
-    'BazookaFire',                           # 49 certain phóng: Bazooka, Mortar, Homing, Magic Bullet, Pigeon, Sheep Launcher
-    'SheepLaunch_01',                        # 50 certain Super Sheep / Aqua Sheep cất cánh (PX 76)
-    'SuperSheepFlapping',                    # 51 certain Super Sheep bay (loop, PX 77)
-    'UziFireAlt',                            # 52 certain Uzi (loop)
-    'MiniGun',                               # 53 certain Minigun (loop)
-    'ShotgunFire_01',                        # 54 certain Shotgun bắn
-    'ShotgunReload_01',                      # 55 certain Shotgun lên đạn
-    'StaticWeaponSniperFire_02',             # 56 certain Handgun mỗi phát
-    'BunkerBusterDrillLoop',                 # 57 certain Pneumatic Drill (loop)
-    'BulletImpactSoil_01',                   # 58 likely  đạn nảy / đất vỡ (PX 83-85)
-    'NinjaRopeFire',                         # 59 certain Ninja Rope phóng dây
-    'NinjaRopeImpact_01',                    # 60 certain Ninja Rope dây bám
-    'MineArm',                               # 61 certain mìn kích hoạt
-    'MineTick',                              # 62 certain mìn tích tắc
-    'FireHiss_02',                           # 63 likely  lửa tắt (PX 90)
-    'HomingMissileLockOn',                   # 64 likely  bíp tên lửa dẫn đường (PX 91)
-    'Crafting_Reject',                       # 65 likely  bíp trầm: chỗ đặt không hợp lệ (PX 92; CPU lặp mỗi 1 s)
-    'TurnTimeLowTick',                       # 66 certain bíp 5 giây cuối lượt
-    'GrenadeThrow',                          # 67 certain ném / vung (Grenade, Cluster, Banana, Holy, Axe, Bat)
-    'BaseballBatImpact',                     # 68 likely  gậy bóng chày trúng (PX 97)
-    'BaseballBatHomeRun',                    # 69 likely  nhạc home run (PX 98)
-    'FirePunchThrow',                        # 70 certain Dragon Ball phóng (PX 99)
-    'FirePunchImpact',                       # 71 guess   Dragon Ball / Fire Punch trúng? (đứng sau 70)
-    'Kamikaze',                              # 72 certain Kamikaze lao đi
-    'FirePunchHeadband',                     # 73 certain Kamikaze lao đi (đi cùng 72)
-    'MingVaseSmash_01',                      # 74 certain Ming Vase vỡ
-    'DonkeySmash_01',                        # 75 certain Concrete Donkey dập xuống
-    'HHGHallelujah',                         # 76 certain Hallelujah (Holy Grenade, Donkey, Scales of Justice)
-    'HHGImpactSoil_01',                      # 77 certain Holy Grenade nảy
-    'MineImpactMetal_01',                    # 78 guess   0.10 s (chưa nghe thấy)
-    'MineImpactSoil_01',                     # 79 certain mìn / mảnh nhỏ rơi nảy (Mine Strike, sau nổ)
-    'SinkBubbles_03',                        # 80 certain sủi bọt khi worm chìm
-    'CrateImpactWeap_01',                    # 81 likely  vật rơi chạm đất (thùng, thư Mail Strike, đá Earthquake)
-    'BananaBombImpact_01',                   # 82 certain Banana nảy
-    'MingVaseImpact_01',                     # 83 guess   0.36 s (chưa nghe thấy)
-    'GrenadeImpactSoil_01',                  # 84 certain lựu đạn / dynamite / vase nảy
-    'BulletDebris_01',                       # 85 likely  đất đá rơi (Earthquake)
-    'WormsSelectTab',                        # 86 guess   0.02 s click (chưa nghe thấy)
-    'GrenadeEquip',                          # 87 certain chọn vũ khí
-    'GirderPlace',                           # 88 certain đặt Girder / bấm chọn vị trí
-    'WormDeath',                             # 89 certain worm chết (chìm, tự nổ, đầu hàng)
-    'MineTick',                              # 90 guess   0.03 s tick nhỏ (chưa nghe thấy)
-    ('WalkExpand', 0.92),                    # 91 certain bước chân
-    'WalkExpand',                            # 92 certain bước chân
-    'SuddenDeathAlert',                      # 93 likely  Sudden Death bắt đầu? (PX 94; 1.1 s to)
+    'HomingMissileLockOnTelemetryLoop',      #  0 match   WA PC: Morse.wav (khớp sóng âm 0.995); trước: loop dưới nước? (PX 4 "Underwater", chưa nghe thấy)
+    'WormRecover',                           #  1 match   WA PC: LoadingTick.wav (khớp sóng âm 0.593); trước: tiếng worm (PX 9-14: rơi lộn ngược / hắt hơi?)
+    'WormRecover',                           #  2 match   WA PC: Cough2.wav (khớp sóng âm 0.992); trước: tiếng worm (PX 9-14?)
+    'WormRecover',                           #  3 match   WA PC: Cough3.wav (khớp sóng âm 0.997); trước: tiếng worm (PX 9-14?)
+    'WormImpact_03',                         #  4 match   WA PC: Cough4.wav (khớp sóng âm 0.99); trước: tiếng worm (PX 9-14?)
+    'OrcA_02',                               #  5 certain WA PC: COUGH5.WAV (khớp sóng âm 0.995); trước: worm ho (khí Skunk)
+    'OrcC_02',                               #  6 certain WA PC: Cough6.wav (khớp sóng âm 0.983); trước: worm ho (khí Skunk)
+    'HudIn',                                 #  7 match   WA PC: DonorCardAppears.wav (khớp sóng âm 0.99); trước: ho / thở hắt (PX 15-19, ngay sau 5/6)
+    'WantedPosterCollected',                 #  8 match   WA PC: DonorCardCollect.wav (khớp sóng âm 0.996); trước: ho / thở khò khè (PX 15-19)
+    'ElectroMagnetPulse',                    #  9 certain WA PC: Freeze.wav (khớp sóng âm 0.991); trước: Freeze
+    'BunkerBusterImpact',                    # 10 certain WA PC: NukeFlash.wav (khớp sóng âm 0.999); trước: Nuclear Test bắt đầu (chớp nổ)
+    'BlowTorchLoop',                         # 11 certain WA PC: JetPackLoop2.wav (khớp sóng âm 0.999); trước: BlowTorch chạy (loop)
+    'WormImpact_02',                         # 12 certain WA PC: WormLanding.wav (khớp sóng âm 0.994); trước: worm chạm đất (sau nhảy, đu dây, rơi)
+    'BazookaShellTail',                      # 13 certain WA PC: UnderWaterLoop.wav (khớp sóng âm 0.563); trước: worm bị hất bay / lăn (loop, đổi cao độ)
+    'ArmageddonIncoming_03',                 # 14 certain WA PC: Armageddon.wav (khớp sóng âm 0.993); trước: thiên thạch rơi (Armageddon)
+    'WormSpawn',                             # 15 match   WA PC: StartRound.wav (khớp sóng âm 0.996); trước: 1.7 s (PX 45 "Round Begins"?)
+    'SheepRunSoilAlt',                       # 16 certain WA PC: SkunkWalkLoop.wav (khớp sóng âm 0.99); trước: Mole Bomb / Skunk chạy (loop)
+    'MinionsJump',                           # 17 certain WA PC: SkunkSqueak.wav (khớp sóng âm 0.979); trước: Skunk kêu / nhảy
+    'GasReleaseLoop',                        # 18 certain WA PC: SkunkGasLoop.wav (khớp sóng âm 0.991); trước: Skunk xả khí (loop)
+    'BunkerBusterDrillLoop',                 # 19 match   WA PC: MoleBombDiggingLoop.wav (khớp sóng âm 0.99); trước: loop 1.1 s (chưa nghe thấy)
+    'MinionsHit_01',                         # 20 certain WA PC: MoleBombSqueak.wav (khớp sóng âm 0.979); trước: Mole Bomb kêu
+    'FireLoop_Med_01',                       # 21 certain WA PC: CrowdPart1.wav (khớp sóng âm 0.987); trước: loop khi trận kết thúc (đội thua hết worm / đầu hàng)
+    'ArmageddonRumbleLoop',                  # 22 certain WA PC: NUKEPART1.WAV (khớp sóng âm 1.0); trước: Earthquake rung (loop; cả Nuclear Test)
+    'NinjaRopeStress_01',                    # 23 match   WA PC: TWANG1.WAV (khớp sóng âm 0.994); trước: 0.24 s (chưa nghe thấy)
+    'NinjaRopeStress_02',                    # 24 match   WA PC: TWANG2.WAV (khớp sóng âm 0.988); trước: 1 s (PX 60 "Tss"?)
+    'NinjaRopeStress_03',                    # 25 match   WA PC: TWANG3.WAV (khớp sóng âm 0.993); trước: 0.26 s (chưa nghe thấy)
+    'NinjaRopeStress_04',                    # 26 match   WA PC: TWANG4.WAV (khớp sóng âm 0.999); trước: 0.78 s (chưa nghe thấy)
+    'NinjaRopeStress_01',                    # 27 match   WA PC: TWANG5.WAV (khớp sóng âm 0.993); trước: 0.23 s (chưa nghe thấy)
+    'NinjaRopeStress_01',                    # 28 match   WA PC: TWANG6.WAV (khớp sóng âm 0.993); trước: 0.70 s (chưa nghe thấy)
+    'DonkeyBray',                            # 29 match   WA PC: CowMoo.wav (khớp sóng âm 0.989); trước: 0.77 s (chưa nghe thấy)
+    'SheepIdleBaa_01',                       # 30 certain WA PC: SHEEPBAA.WAV (khớp sóng âm 0.975); trước: cừu kêu (Sheep, Sheep Launcher, Super/Aqua Sheep)
+    'SheepIdleBaa_05',                       # 31 certain WA PC: PIGEONCOO.WAV (khớp sóng âm 0.999); trước: Homing Pigeon (PX 51 Pigeon Coo)
+    'AirStrikeWhistle',                      # 32 certain WA PC: Airstrike.wav (khớp sóng âm 0.988); trước: máy bay (Air/Mine/Mail/Sheep Strike, Carpet, Mole Squadron; thả thùng)
+    'CratePickUpUtil',                       # 33 match   WA PC: cratepop.wav (khớp sóng âm 0.999); trước: tiếng "pop" (PX 54)
+    'SplashLarge_01',                        # 34 certain WA PC: SIZZLE.WAV (khớp sóng âm 0.99); trước: rơi xuống nước
+    'FreedomStrikeAnthem',                   # 35 certain WA PC: SALVATIONARMY.WAV (khớp sóng âm 0.976); trước: Salvation Army (loop nhạc)
+    'HomingReleaseLoop_02',                  # 36 certain WA PC: MAGICBULLET.WAV (khớp sóng âm 1.0); trước: Magic Bullet bay (loop bíp)
+    'OldLadyMutter_05',                      # 37 certain WA PC: OLDWOMAN.WAV (khớp sóng âm 0.996); trước: Old Woman lẩm bẩm (loop)
+    'WormDoubleJump_02',                     # 38 certain WA PC: TWANG3.WAV (khớp sóng âm 0.997); trước: nhảy lộn ngược (backflip)
+    'BBSplat_01',                            # 39 match   WA PC: SNOTPLOP.WAV (khớp sóng âm 0.999); trước: 0.42 s (chưa nghe thấy)
+    'WormImpact_03',                         # 40 match   WA PC: Splash.wav (khớp sóng âm 0.995); trước: worm bị hất văng chạm đất (đi trước loop 13)
+    'SplashSmall_02',                        # 41 match   WA PC: Splish.wav (khớp sóng âm 0.983); trước: 0.29 s (nghe 1 lần trong chuỗi nổ Banana)
+    'DynamiteFuse',                          # 42 certain WA PC: FUSE.WAV (khớp sóng âm 0.992); trước: ngòi Dynamite cháy (loop)
+    'TeleportOut',                           # 43 certain WA PC: TELEPORT.WAV (khớp sóng âm 0.999); trước: Teleport: worm hiện ra (PX 67)
+    'TeleportAccept',                        # 44 certain WA PC: Communicator.wav (khớp sóng âm 0.998); trước: Teleport: chọn chỗ (PX 68)
+    'Explosion_01',                          # 45 certain WA PC: Explosion1.wav (khớp sóng âm 0.993); trước: nổ
+    'Explosion_03',                          # 46 certain WA PC: Explosion2.wav (khớp sóng âm 0.993); trước: nổ, biến thể 2
+    'Explosion_05',                          # 47 certain WA PC: Explosion3.WAV (khớp sóng âm 0.988); trước: nổ, biến thể 3
+    'PowerUpBar',                            # 48 certain WA PC: THROWPOWERUP.WAV (khớp sóng âm 0.999); trước: nạp lực khi giữ ✕ (PX 72)
+    'BazookaFire',                           # 49 certain WA PC: ROCKETRELEASE.WAV (khớp sóng âm 0.99); trước: phóng: Bazooka, Mortar, Homing, Magic Bullet, Pigeon, Sheep Launcher
+    'SheepLaunch_01',                        # 50 certain WA PC: SUPERSHEEPRELEASE.WAV (khớp sóng âm 0.991); trước: Super Sheep / Aqua Sheep cất cánh (PX 76)
+    'SuperSheepFlapping',                    # 51 certain WA PC: SUPERSHEEPWHOOSH.WAV (khớp sóng âm 0.998); trước: Super Sheep bay (loop, PX 77)
+    'UziFireAlt',                            # 52 certain WA PC: UZIFIRE.WAV (khớp sóng âm 0.992); trước: Uzi (loop)
+    'MiniGun',                               # 53 certain WA PC: MiniGunFire.wav (khớp sóng âm 0.996); trước: Minigun (loop)
+    'ShotgunFire_01',                        # 54 certain WA PC: ShotGunFire.wav (khớp sóng âm 0.995); trước: Shotgun bắn
+    'ShotgunReload_01',                      # 55 certain WA PC: SHOTGUNRELOAD.WAV (khớp sóng âm 0.985); trước: Shotgun lên đạn
+    'StaticWeaponSniperFire_02',             # 56 certain WA PC: HANDGUNFIRE.WAV (khớp sóng âm 0.996); trước: Handgun mỗi phát
+    'BunkerBusterDrillLoop',                 # 57 certain WA PC: DRILL.WAV (khớp sóng âm 0.992); trước: Pneumatic Drill (loop)
+    'BulletImpactSoil_01',                   # 58 match   WA PC: DrillImpact.wav (khớp sóng âm 0.994); trước: đạn nảy / đất vỡ (PX 83-85)
+    'NinjaRopeFire',                         # 59 certain WA PC: NinjaRopeFire.wav (khớp sóng âm 0.992); trước: Ninja Rope phóng dây
+    'NinjaRopeImpact_01',                    # 60 certain WA PC: NinjaRopeImpact.wav (khớp sóng âm 0.997); trước: Ninja Rope dây bám
+    'MineArm',                               # 61 certain WA PC: MineArm.wav (khớp sóng âm 0.997); trước: mìn kích hoạt
+    'MineTick',                              # 62 certain WA PC: MINETICK.WAV (khớp sóng âm 0.997); trước: mìn tích tắc
+    'MineDud',                               # 63 match   WA PC: MINEDUD.WAV (khớp sóng âm 0.992); trước: lửa tắt (PX 90)
+    'HomingMissileLockOnOneShot',            # 64 match   WA PC: WEAPONHOMING.WAV (khớp sóng âm 0.998); trước: bíp tên lửa dẫn đường (PX 91)
+    'Crafting_Reject',                       # 65 match   WA PC: PAUSETICK.WAV (khớp sóng âm 1.0); trước: bíp trầm: chỗ đặt không hợp lệ (PX 92; CPU lặp mỗi 1 s)
+    'TurnTimeLowTick',                       # 66 certain WA PC: TIMERTICK.WAV (khớp sóng âm 0.998); trước: bíp 5 giây cuối lượt
+    'GrenadeThrow',                          # 67 certain WA PC: BaseBallBatRelease.wav (khớp sóng âm 0.993); trước: ném / vung (Grenade, Cluster, Banana, Holy, Axe, Bat)
+    'BaseballBatImpact',                     # 68 match   WA PC: BaseBallBatImpact.wav (khớp sóng âm 0.99); trước: gậy bóng chày trúng (PX 97)
+    'BaseballBatHomeRun',                    # 69 match   WA PC: BaseBallBatJingle.wav (khớp sóng âm 0.991); trước: nhạc home run (PX 98)
+    'FirePunchThrow',                        # 70 certain WA PC: DragonBallRelease.wav (khớp sóng âm 0.975); trước: Dragon Ball phóng (PX 99)
+    'FirePunchImpact',                       # 71 match   WA PC: DragonBallImpact.wav (khớp sóng âm 0.998); trước: Dragon Ball / Fire Punch trúng? (đứng sau 70)
+    'Kamikaze',                              # 72 certain WA PC: FirePunchImpact.wav (khớp sóng âm 0.986); trước: Kamikaze lao đi
+    'FirePunchHeadband',                     # 73 certain WA PC: KAMIKAZERELEASE.WAV (khớp sóng âm 0.996); trước: Kamikaze lao đi (đi cùng 72)
+    'MingVaseSmash_01',                      # 74 certain WA PC: VASESMASH.WAV (khớp sóng âm 0.992); trước: Ming Vase vỡ
+    'DonkeySmash_01',                        # 75 certain WA PC: HOLYDONKEYIMPACT.WAV (khớp sóng âm 0.992); trước: Concrete Donkey dập xuống
+    'HHGHallelujah',                         # 76 certain WA PC: HOLYGRENADE.WAV (khớp sóng âm 0.994); trước: Hallelujah (Holy Grenade, Donkey, Scales of Justice)
+    'HHGImpactSoil_01',                      # 77 certain WA PC: HOLYGRENADEIMPACT.WAV (khớp sóng âm 0.99); trước: Holy Grenade nảy
+    'WormImpact_02',                         # 78 match   WA PC: WORMIMPACT.WAV (khớp sóng âm 0.998); trước: 0.10 s (chưa nghe thấy)
+    'MineImpactSoil_01',                     # 79 certain WA PC: MINEIMPACT.WAV (khớp sóng âm 0.991); trước: mìn / mảnh nhỏ rơi nảy (Mine Strike, sau nổ)
+    'SinkBubbles_03',                        # 80 certain WA PC: CrossImpact.wav (khớp sóng âm 0.999); trước: sủi bọt khi worm chìm
+    'CrateImpactWeap_01',                    # 81 match   WA PC: CrateImpact.wav (khớp sóng âm 0.999); trước: vật rơi chạm đất (thùng, thư Mail Strike, đá Earthquake)
+    'BananaBombImpact_01',                   # 82 certain WA PC: BananaImpact.wav (khớp sóng âm 0.994); trước: Banana nảy
+    'GirderPlace',                           # 83 match   WA PC: GIRDERIMPACT.WAV (khớp sóng âm 0.994); trước: 0.36 s (chưa nghe thấy)
+    'GrenadeImpactSoil_01',                  # 84 certain WA PC: GRENADEIMPACT.WAV (khớp sóng âm 0.991); trước: lựu đạn / dynamite / vase nảy
+    'OilDrumImpact',                         # 85 match   WA PC: OilDrumImpact.wav (khớp sóng âm 0.995); trước: đất đá rơi (Earthquake)
+    'WormSelect',                            # 86 match   WA PC: WORMSELECT.WAV (khớp sóng âm 0.972); trước: 0.02 s click (chưa nghe thấy)
+    'GrenadeEquip',                          # 87 certain WA PC: CursorSelect.wav (khớp sóng âm 0.997); trước: chọn vũ khí
+    'GirderPlace',                           # 88 certain WA PC: WARNINGBEEP.WAV (khớp sóng âm 0.991); trước: đặt Girder / bấm chọn vị trí
+    'WormDeath',                             # 89 certain WA PC: TeamDrop.wav (khớp sóng âm 0.993); trước: worm chết (chìm, tự nổ, đầu hàng)
+    'MineImpactMetal_02',                    # 90 match   WA PC: MINEIMPACT.WAV (khớp sóng âm 0.994); trước: 0.03 s tick nhỏ (chưa nghe thấy)
+    ('WalkExpand', 0.92),                    # 91 certain WA PC: Walk-Compress.wav (khớp sóng âm 0.992); trước: bước chân
+    'WalkExpand',                            # 92 certain WA PC: Walk-Expand.wav (khớp sóng âm 0.999); trước: bước chân
+    'SuddenDeathAlert',                      # 93 match   WA PC: SUDDENDEATH.WAV (khớp sóng âm 0.992); trước: Sudden Death bắt đầu? (PX 94; 1.1 s to)
 ]
 assert len(SFX) == 94
 # optional extra length (x stock), tried in this order while the total fits: very short stock clicks first (so the
