@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | Worm_WP01.chd build lại KHÔNG có bước add_wmd_maps.py (người dùng: WP01 = bản đầy đủ trừ phần map làm tối nay; map W.M.D chỉ ở Worm_WP01_maptest.chd). Chuỗi WP01: maps.chd → speech → teams → sfx; maptest thêm add_wmd_maps.py cuối. Danh sách Custom Terrain đã chụp: map gốc + Armageddon như cũ | —
 2026-12-10 | ✓ | worms    | Worm_WP01_maptest.chd (iCloud, bản riêng để test map): cả 40 map Custom Terrain (18 BITMAPS + 22 WATER/W*) = map W.M.D thật dựng từ .wld, 7 chủ đề (Nga, Mexico, TQ, Anh, Rừng, Mỹ, Carentan) + Match Point; stub tên CAVE_CODE viết lại: 40 mục lấy tên qua con trỏ (bảng 40 con trỏ trong CAVE_NAMES quanh chuỗi định dạng). Đã chụp danh sách: đủ 40 tên; Quick Match vẫn chạy. WP01 chính chưa đổi | —
 2026-12-10 | ✗ | worms    | hang động W.M.D: cavern_*/jw_cavern_*/jw_island_* (200 file) chỉ có RandomStart/Exclusion + seed cho bộ sinh map ngẫu nhiên của W.M.D → không dựng được; chỉ 72 map vẽ tay dựng được | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd: "WMD Russia" (W2) = map W.M.D thật gav_level_rus_01 dựng lại theo bố cục .wld (render_world trong add_wmd_maps.py), thu vào 960×348 đứng sát đáy; Jungle/Mexico vẫn là bản ghép. Quick Match vẫn chạy | —
