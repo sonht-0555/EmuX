@@ -41,7 +41,7 @@ RANDOM_AT, PICKED, PICKED_HI = 0x800879D0, 0x80087A14, 0x8008   # add_wmd_speech
 
 # add_wmd_speech.py BANKS order
 BANKS = ['Chinese_Female', 'FrenchMale', 'SpanishMale', 'BrazilPortugueseMale', 'RussianFemale', 'GermanMale',
-         'ItalianFemale', 'PolishFemale', 'HatFilms', 'OutsideXbox', 'AchievementHunters', 'ClassicMale', 'ClassicFemale',
+         'ItalianFemale', 'PoorRapper', 'HatFilms', 'OutsideXbox', 'AchievementHunters', 'ClassicMale', 'ClassicFemale',
          'ActionHero', 'SoulMan', 'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer']
 # (team, voice bank, worms, cpu, skill, ints 2/3, byte) - W.M.D's own pun names where it has them (China, Russia, UK)
 TEAMS = [
@@ -52,7 +52,7 @@ TEAMS = [
     ('Samba Squad', 'BrazilPortugueseMale', ['Pele Mele', 'Ronaldinworm', 'Carnaval', 'Caipirinha'], 1, -100, 4, 4, 6),
     ('Wurm Kommando', 'GermanMale', ['Hans Down', 'Otto Matic', 'Herr Raising', 'Bratwurm'], 1, -40, 1, 5, 5),
     ('La Famiglia', 'ItalianFemale', ['Mama Mia', 'Al Dente', 'Gary Baldi', 'Pasta La Vista'], 1, -60, 3, 6, 2),
-    ('Pierogi Posse', 'PolishFemale', ['Kielbasa', 'Polka Dot', 'Pierogi', 'Zubrowka'], 1, -80, 0, 1, 0),
+    ('Pierogi Posse', 'PoorRapper',    ['Kielbasa', 'Polka Dot', 'Pierogi', 'Zubrowka'], 1, -80, 0, 1, 0),
     ('Tartan Army', 'AngryScott', ['Hamish', 'Haggis', 'Wee Jock', 'Och Aye'], 0, 0, 0, 0, 7),
     ('Brit Squad', 'Bobby', ['Robin Banks', 'Rusty Nale', 'Bill Ding', 'Hugh Midd'], 0, 0, 0, 0, 1),
     ('The Cavalry', 'DrillInstructor', ['Sarge', 'Trooper', 'Private', 'Monty'], 0, 0, 1, 1, 3),

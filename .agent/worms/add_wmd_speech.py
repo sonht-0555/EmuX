@@ -39,7 +39,7 @@ import tempfile
 WMD_DIR = '/Applications/WormsWMD.app/Wrapper/WormsWMD.app/Audio/Mobile'
 BANKS = [  # one per country, then English characters
     'Chinese_Female', 'FrenchMale', 'SpanishMale', 'BrazilPortugueseMale', 'RussianFemale', 'GermanMale',
-    'ItalianFemale', 'PolishFemale',
+    'ItalianFemale', 'PoorRapper',
     'HatFilms', 'OutsideXbox', 'AchievementHunters', 'ClassicMale', 'ClassicFemale', 'ActionHero', 'SoulMan',
     'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer',
 ]
@@ -67,6 +67,7 @@ HALF = 114688                # one W.M.D bank per team colour: two halves (56 se
 NSTOCK = 35                  # stock speech banks (options index 0..34)
 PAIR_SECTORS = 1 + 2 * HALF // 2048     # pair block: IDX sector + SND of bank A then bank B
 MAX_RATE = 22050
+MIN_SPEECH_RATE = 5000     # below this a bank cuts its longest lines instead (PoorRapper fell to 1974 Hz)
 TARGET_RMS, MAX_PEAK = 4300, 30000   # W.M.D's own mix: speech sits ~4.6 dB under weapon SFX (user wants the W.M.D balance)
 RANDOM_INDEX = 35
 LABEL = b'W.M.D Random\0'
@@ -160,18 +161,34 @@ def build_bank(bank_file, tmp):
         else:
             raise SystemExit('%s: no line for %s' % (bank_file, ev))
     clips = sorted(set(clip_of.values()))
-    secs = sum(len(trimmed_pcm(lines[c], 32000)) for c in clips) / 32000.0
+    lens = {c: len(trimmed_pcm(lines[c], 32000)) / 32000.0 for c in clips}
+    secs = sum(lens.values())
     # bytes ~ samples/28*16 + one 16-byte block of padding + one terminator per clip
-    rate = min(MAX_RATE, int((HALF - 32 * len(clips)) / 16 * 28 / secs))
+    room = (HALF - 32 * len(clips)) / 16 * 28            # samples that fit
+    rate = min(MAX_RATE, int(room / secs))
+    cap = None
+    if rate < MIN_SPEECH_RATE:                            # long lines (PoorRapper raps): keep the rate, cut the longest
+        rate = MIN_SPEECH_RATE; lo, hi = 0.1, max(lens.values())
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if sum(min(v, mid) for v in lens.values()) * rate <= room * 0.97 else (lo, mid)
+        cap = lo
     while True:
         snd = bytearray(); off = {}
         for c in clips:
-            off[c] = len(snd); snd += adpcm_encode(normalize(trimmed_pcm(lines[c], rate, loud=True)))
+            pcm = trimmed_pcm(lines[c], rate, loud=True)
+            if cap and len(pcm) > cap * rate:
+                pcm = pcm[:int(cap * rate)]; fo = int(0.06 * rate)
+                pcm = pcm[:-fo] + [int(v * (fo - k) / fo) for k, v in enumerate(pcm[-fo:])]
+            off[c] = len(snd); snd += adpcm_encode(normalize(pcm))
         if len(snd) <= HALF:
             break
-        rate -= 250
+        if cap:
+            cap *= 0.97
+        else:
+            rate -= 250
     entries = [(off[clip_of[ev]], rate) for _, ev in SLOTS]
-    return entries, bytes(snd).ljust(HALF, b'\0'), rate, len(clips)
+    return entries, bytes(snd).ljust(HALF, b'\0'), rate, len(clips) if not cap else '%d (cut at %.1f s)' % (len(clips), cap)
 
 
 def idx92(a, b, end):

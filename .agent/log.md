@@ -9,6 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | Worm_WP01.chd: đội Pierogi Posse đổi giọng Ba Lan → PoorRapper (người dùng: "đội nước khó nghe nhất"). Rapper câu dài làm rate tụt 1974 Hz → MIN_SPEECH_RATE 5000: bộ nào dưới mức thì giữ 5 kHz và cắt câu dài nhất (rapper cắt ở 1.2 s, fade 60 ms); bộ khác không đổi. Quick Match vẫn chạy | —
+2026-12-10 | ~ | worms    | map W.M.D đúng bố cục: người dùng thấy ghép ngẫu nhiên có mảnh vô lý. W.M.D có sẵn: .wld (396, u32 size + zlib) = map thật; .lnd/.bld/.sld (JSON "Worms 2016 World Editor Prefab File", scenegraph Node_[n]) = cụm mảnh ghép sẵn. Hướng tiếp: giải nén .wld, đọc vị trí prefab → vẽ lại map thật | —
 2026-12-10 | ✓ | worms    | iCloud: Worm_WP01_backup_truoc_map.chd = bản trước khi thêm map W.M.D (teams4 + sfx, người dùng xin để sao lưu) | —
 2026-12-10 | ✗ | worms    | chụp map W.M.D trong trận headless: tới được Custom Terrain (mỗi lần nhấn xuống đi 3 mục; 7 lần từ Artclass → WMD Russia/Mexico, chọn bằng ✕, △ quay ra), thêm đội được, nhưng chưa tìm ra nút bắt đầu trận (Start/✓ không vào) → người dùng tự test | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd (iCloud): 3 map W.M.D (add_wmd_maps.py, chạy sau cùng) thay W1-W3 (Tomato Patch, Flower Bed, Bookshelf) → "WMD Jungle/Russia/Mexico" ghép từ tpage_4/27/20, bỏ mảnh collision, mảnh nền xanh, mảnh hình chữ nhật; cùng kích thước file nên bảng 339 file không đổi; tên đóng gói lại trong blob CAVE_NAMES. Quick Match vẫn chạy; chưa test vào map W.M.D (Custom Terrain) headless | —
