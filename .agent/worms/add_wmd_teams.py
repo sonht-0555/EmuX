@@ -97,6 +97,7 @@ def assemble(base, prog):
         elif o == 'lbu': w = I(0x24, ins[3], ins[1], ins[2])
         elif o == 'andi': w = I(0x0C, ins[2], ins[1], ins[3])
         elif o == 'bltz': w = I(0x01, ins[1], 'zero', br(ins[2]))
+        elif o == 'bgez': w = I(0x01, ins[1], 'at', br(ins[2]))
         elif o == 'mult': w = Rr(ins[1], ins[2], 'zero', 0x18)
         elif o == 'mflo': w = Rr('zero', 'zero', ins[1], 0x12)
         elif o == 'sw': w = I(0x2B, ins[3], ins[1], ins[2])
@@ -184,25 +185,31 @@ def patch_front(front):
     assert not any(front[off(TEAM_DATA):off(TEAM_DATA) + len(blob)]), 'preview buffer not empty'
     front[off(TEAM_DATA):off(TEAM_DATA) + len(blob)] = blob
 
-    prog_len = 44 * 4
+    prog_len = 53 * 4
     hashes = CAVE_VOICE + prog_len; bankmap = hashes + 64
     ah, al = hi_lo(hashes); bh, bl = hi_lo(bankmap)
+    # first two in-match roster teams -> W.M.D banks a, b -> pair a * 20 + b (team colour A = odd team numbers,
+    # B = even; add_wmd_speech.py lays the pairs out that way). First team not ours: random pair, as before.
     voice, labels = assemble(CAVE_VOICE, [
-        ('lw', 't0', 4, 's4'), ('addiu', 't1', 'zero', 16),                # roster at *(root+4), 16 slots
+        ('lw', 't0', 4, 's4'), ('addiu', 't1', 'zero', 16), ('addiu', 't9', 'zero', -1),   # roster, 16 slots, a = none
         (':', 'slot'), ('lbu', 't2', 0, 't0'), ('lbu', 't3', 2, 't0'),
-        ('beq', 't2', 'zero', 'next'), ('nop',), ('beq', 't3', 'zero', 'next'), ('nop',),
-        (':', 'hashstart'), ('addiu', 't4', 't0', 3), ('addu', 't5', 'zero', 'zero'), ('addiu', 't6', 'zero', 17),
+        ('beq', 't2', 'zero', 'next'), ('nop',), ('beq', 't3', 'zero', 'next'), ('addiu', 't4', 't0', 3),
+        (':', 'hashstart'), ('addu', 't5', 'zero', 'zero'), ('addiu', 't6', 'zero', 17),
         (':', 'hash'), ('lbu', 't7', 0, 't4'), ('nop',), ('beq', 't7', 'zero', 'look'), ('sll', 't8', 't5', 5),
         ('subu', 't5', 't8', 't5'), ('addu', 't5', 't5', 't7'), ('addiu', 't6', 't6', -1),
         ('bne', 't6', 'zero', 'hash'), ('addiu', 't4', 't4', 1),
         (':', 'look'), ('lui', 't4', ah), ('addiu', 't4', 't4', al), ('addu', 't6', 'zero', 'zero'), ('addiu', 't8', 'zero', 16),
         (':', 'cmp'), ('lw', 't7', 0, 't4'), ('nop',), ('beq', 't7', 't5', 'found'), ('addiu', 't4', 't4', 4),
         ('addiu', 't6', 't6', 1), ('bne', 't6', 't8', 'cmp'), ('nop',),
-        ('j', 'random'), ('nop',),                                          # first team is not a W.M.D team
-        (':', 'next'), ('addiu', 't1', 't1', -1), ('bne', 't1', 'zero', 'slot'), ('addiu', 't0', 't0', 0x394),
-        (':', 'random'), ('lui', 't2', 0x1F80), ('j', RANDOM_AT + 8), ('lw', 't3', 0x1120, 't2'),   # replayed originals
+        ('bgez', 't9', 'pair'), ('addu', 't3', 't9', 'zero'),               # not a W.M.D team: 2nd -> both speak a
+        (':', 'random'), ('lui', 't2', 0x1F80), ('j', RANDOM_AT + 8), ('lw', 't3', 0x1120, 't2'),   # 1st -> random pair
         (':', 'found'), ('lui', 't4', bh), ('addu', 't4', 't4', 't6'), ('lbu', 't3', bl, 't4'),
-        ('j', PICKED), ('lui', 't5', PICKED_HI),
+        ('bgez', 't9', 'pair'), ('nop',),
+        ('addu', 't9', 't3', 'zero'),
+        (':', 'next'), ('addiu', 't1', 't1', -1), ('bne', 't1', 'zero', 'slot'), ('addiu', 't0', 't0', 0x394),
+        ('bltz', 't9', 'random'), ('addu', 't3', 't9', 'zero'),             # one team only: b = a
+        (':', 'pair'), ('sll', 't4', 't9', 4), ('sll', 't5', 't9', 2), ('addu', 't4', 't4', 't5'),
+        ('addu', 't3', 't3', 't4'), ('j', PICKED), ('lui', 't5', PICKED_HI),
     ])
     assert len(voice) == prog_len, len(voice)
     hs = [name_hash(t[0]) for t in TEAMS]; assert len(set(hs)) == 16
@@ -275,7 +282,8 @@ def patch_front(front):
     put(0x800750CC, 0x1000000B)                       # worm names: always from the table (no "Worm %d")
 
     put(0x800651B4, 0x26A20280)                                          # loop end: 16 entries
-    put(RANDOM_AT, (2 << 26) | ((ql['qcheck'] >> 2) & 0x3FFFFFF)); put(RANDOM_AT + 4, 0)
+    # both teams now get their own voice (pair a, b in roster order), so Quick Match scans like any match; qcheck unused
+    put(RANDOM_AT, (2 << 26) | ((CAVE_VOICE >> 2) & 0x3FFFFFF)); put(RANDOM_AT + 4, 0)
     return bytes(front)
 
 
