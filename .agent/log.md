@@ -9,6 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | Worm_WP13.chd (iCloud): nhạc trong trận luôn cùng một bài → playlist cố định (6 7 5 4 3 8 11 9 2 12 10), set_playlist 0x8004BE14 luôn mở list[0]; viết lại tại chỗ trong 10 file GAME*.BIN (bản Mỹ nạp GAMEUS.BIN): bắt đầu ở root counter 1 % n. Test headless 2 lần: idx 6 và 3, trận chạy bình thường | —
+2026-12-10 | ✗ | worms    | bản thử đầu dùng root counter 2 (0x1F801120) → idx luôn 0 (counter 2 đọc ra 0 lúc này); lần đầu chỉ vá 7 file GAME*, sót GAMESW/UK/US | —
 2026-12-10 | ✓ | worms    | Worm_WP12.chd (iCloud): lựu đạn chạm đất/lăn (EFFECT dòng 84) GrenadeImpactSoil_01 → StickGrenadeImpact (người dùng chọn B; Soil_01 nghe rõ 11 ms, tâm phổ 0.7 kHz so với gốc 21 ms, 1.8 kHz → loa điện thoại nuốt mất) | —
 2026-12-10 | ✓ | worms    | Worm_WP11.chd (iCloud): "tiếng không trong, rè nhẹ" → fit() soft-clip tanh đẩy 48/94 dòng EFFECT quá 3-13 dB để bằng RMS gốc; giới hạn MAX_DRIVE 8x → 1.26x (2 dB), dòng nào chưa đủ RMS thì nhỏ hơn chút. Còn lại: 80/94 dòng ở 8 kHz như gốc (SPU 512 KB: EFFECT 271 KB + bank giọng 232 KB, không còn chỗ nâng rate) | —
 2026-12-10 | ? | worms    | "bắn trúng sâu ~1 s sau mới có tiếng": dữ liệu không có khoảng lặng đầu (EFFECT lead ≤ 0.19 s, giọng median 0.01 s), EmuX trễ ~70 ms; nghi là thời điểm game tự phát (tiếng chạm đất/kêu đau khi sâu rơi xuống), cần so với bản gốc | —

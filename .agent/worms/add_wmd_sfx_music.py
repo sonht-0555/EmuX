@@ -602,6 +602,64 @@ def build_music(img, wmd, tmp):
     return durations, {t: (MUSIC[t], durations[t]) for t in MUSIC}
 
 
+# ---------------------------------------------------------------- in-game playlist start
+# GAME*.BIN (loaded at FRONT_BASE too) 0x8004BE14 set_playlist(obj, list, n): copies the 11-track in-game list (always the
+# same order, 6 7 5 4 3 8 11 9 2 12 10) and plays list[0], so every match opened with the same theme (user, 2026-12-10).
+# Rewritten in place (24 words): same copy, then start at index = root counter 1 (0x1F801110) % n and tail-jump to
+# play(obj, track, 0) 0x8004BDD4. The playlist then cycles on from there as before.
+PLAYLIST_FN, PLAY_FN = 0x8004BE14, 0x8004BDD4
+PLAYLIST_STOCK = bytes.fromhex(
+    'e8ffbd270300c0141000bfaf992f0108211000000900c01821180000213880000000a28c0400a524010063240400e2ac'
+    '2a106600faff40140400e7240400858c840086ac21300000752f010c880080ac1000bf8f000000000800e0031800bd27')
+
+
+def playlist_code():
+    R = dict(zero=0, v0=2, v1=3, a0=4, a1=5, a2=6, a3=7, t0=8, t1=9, t2=10, ra=31)
+    i_ = lambda op, rs, rt, imm: (op << 26) | (R[rs] << 21) | (R[rt] << 16) | (imm & 0xFFFF)
+    r_ = lambda rs, rt, rd, sh, fn: (R[rs] << 21) | (R[rt] << 16) | (R[rd] << 11) | (sh << 6) | fn
+    w = [
+        i_(4, 'a2', 'zero', 20 - 1),        # 0  beq a2,zero,out
+        r_('zero', 'zero', 'v1', 0, 0x21),  # 1  move v1,zero
+        r_('a0', 'zero', 'a3', 0, 0x21),    # 2  move a3,a0
+        i_(0x23, 'a1', 'v0', 0),            # 3  loop: lw v0,0(a1)
+        i_(9, 'a1', 'a1', 4),               # 4  addiu a1,a1,4
+        i_(0x2B, 'a3', 'v0', 4),            # 5  sw v0,4(a3)
+        i_(9, 'v1', 'v1', 1),               # 6  addiu v1,v1,1
+        i_(5, 'v1', 'a2', 3 - 8),           # 7  bne v1,a2,loop
+        i_(9, 'a3', 'a3', 4),               # 8  addiu a3,a3,4
+        i_(0xF, 'zero', 't0', 0x1F80),      # 9  lui t0,0x1f80
+        i_(0x23, 't0', 't1', 0x1110),       # 10 lw t1,0x1110(t0)   root counter 1 (hblank; counter 2 read 0 here)
+        i_(0x2B, 'a0', 'a2', 0x84),         # 11 sw a2,0x84(a0)     count
+        r_('t1', 'a2', 'zero', 0, 0x1B),    # 12 divu t1,a2
+        r_('zero', 'zero', 't1', 0, 0x10),  # 13 mfhi t1
+        r_('zero', 't1', 't2', 2, 0x00),    # 14 sll t2,t1,2
+        r_('a0', 't2', 't2', 0, 0x21),      # 15 addu t2,a0,t2
+        i_(0x23, 't2', 'a1', 4),            # 16 lw a1,4(t2)        track = list[idx]
+        i_(0x2B, 'a0', 't1', 0x88),         # 17 sw t1,0x88(a0)     idx
+        (2 << 26) | ((PLAY_FN >> 2) & 0x3FFFFFF),  # 18 j play
+        r_('zero', 'zero', 'a2', 0, 0x21),  # 19 move a2,zero       (not single-track)
+        r_('ra', 'zero', 'zero', 0, 0x08),  # 20 out: jr ra
+        r_('zero', 'zero', 'v0', 0, 0x21),  # 21 move v0,zero
+        0, 0,
+    ]
+    return struct.pack('<24I', *w)
+
+
+def patch_playlist(img):
+    off = PLAYLIST_FN - FRONT_BASE; done = []
+    for name in ('GAME.BIN', 'GAMEDA.BIN', 'GAMEDU.BIN', 'GAMEFR.BIN', 'GAMEGR.BIN', 'GAMEIT.BIN', 'GAMESP.BIN',
+                 'GAMESW.BIN', 'GAMEUK.BIN', 'GAMEUS.BIN'):
+        lba, size = find_file(img, name)
+        first, last = off // 2048, (off + 96 - 1) // 2048
+        blob = bytearray(img.data(lba + first, last - first + 1)); k = off - first * 2048
+        assert blob[k:k + 96] == PLAYLIST_STOCK, name + ': set_playlist not stock'
+        blob[k:k + 96] = playlist_code()
+        for j in range(last - first + 1):
+            img.write_data(lba + first + j, bytes(blob[j * 2048:(j + 1) * 2048]))
+        done.append(name)
+    return done
+
+
 def main(src, dst, wmd=WMD_DIR):
     for tool in ('vgmstream-cli', 'ffmpeg', 'ffprobe'):
         assert shutil.which(tool), tool + ' missing'
@@ -627,6 +685,7 @@ def main(src, dst, wmd=WMD_DIR):
             print('  menu %d  %-34s %5d Hz %6d B (stock %d B)' % (i, s, r, b, sb))
         durations, tracks = build_music(img, wmd, tmp)
         print('music durations (ms):', durations)
+        print('random first in-game track:', ', '.join(patch_playlist(img)))
     img.f.close()
 
 
