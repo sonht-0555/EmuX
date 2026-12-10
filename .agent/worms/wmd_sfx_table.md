@@ -88,7 +88,7 @@ Tên thật mỗi dòng có được bằng cách so sóng âm từng dòng EFFE
 | 81 | CrateImpact.wav (0.999) | match | 'CrateImpactWeap_01' |
 | 82 | BananaImpact.wav (0.994) | certain | 'BananaBombImpact_01' |
 | 83 | GIRDERIMPACT.WAV (0.994) | match | 'GirderPlace' |
-| 84 | GRENADEIMPACT.WAV (0.991) | certain | 'GrenadeImpactSoil_01' |
+| 84 | GRENADEIMPACT.WAV (0.991) | certain | 'StickGrenadeImpact' (người dùng chọn; Soil_01 quá trầm) |
 | 85 | OilDrumImpact.wav (0.995) | match | 'OilDrumImpact' |
 | 86 | WORMSELECT.WAV (0.972) | match | 'WormSelect' |
 | 87 | CursorSelect.wav (0.997) | certain | 'GrenadeEquip' |

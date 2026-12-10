@@ -140,7 +140,7 @@ SFX = [
     'CrateImpactWeap_01',                    # 81 match   WA PC: CrateImpact.wav (khớp sóng âm 0.999); trước: vật rơi chạm đất (thùng, thư Mail Strike, đá Earthquake)
     'BananaBombImpact_01',                   # 82 certain WA PC: BananaImpact.wav (khớp sóng âm 0.994); trước: Banana nảy
     'GirderPlace',                           # 83 match   WA PC: GIRDERIMPACT.WAV (khớp sóng âm 0.994); trước: 0.36 s (chưa nghe thấy)
-    'GrenadeImpactSoil_01',                  # 84 certain WA PC: GRENADEIMPACT.WAV (khớp sóng âm 0.991); trước: lựu đạn / dynamite / vase nảy
+    'StickGrenadeImpact',                    # 84 certain (người dùng chọn 2026-12-10: Soil_01 quá trầm, lăn nghe không rõ) WA PC: GRENADEIMPACT.WAV (khớp sóng âm 0.991); trước: lựu đạn / dynamite / vase nảy
     'OilDrumImpact',                         # 85 match   WA PC: OilDrumImpact.wav (khớp sóng âm 0.995); trước: đất đá rơi (Earthquake)
     'WormSelect',                            # 86 match   WA PC: WORMSELECT.WAV (khớp sóng âm 0.972); trước: 0.02 s click (chưa nghe thấy)
     'GrenadeEquip',                          # 87 certain WA PC: CursorSelect.wav (khớp sóng âm 0.997); trước: chọn vũ khí
