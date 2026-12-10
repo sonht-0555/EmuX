@@ -64,7 +64,7 @@ assert len(SLOTS) == 46
 
 BUDGET = 232864              # biggest stock bank (DANISH): known to fit next to EFFECT.SND in SPU RAM
 MAX_RATE = 22050
-TARGET_RMS, MAX_PEAK = 6800, 30000   # stock banks: active-part RMS -13.2 dBFS median; this lands W.M.D near -11.5
+TARGET_RMS, MAX_PEAK = 4300, 30000   # W.M.D's own mix: speech sits ~4.6 dB under weapon SFX (user wants the W.M.D balance)
 RANDOM_INDEX = 35
 LABEL = b'W.M.D Random\0'
 

@@ -365,7 +365,7 @@ def stream_index(bank, name):
 
 # W.M.D themes are dense (no quiet passages), so at the stock loudness they sit on top of voices and SFX (user, 2026-12-09:
 # "âm thanh nền đang to"). Measured: in-game median stock -20.4 LUFS, W.M.D at the same level; menu track -12.7 LUFS.
-MUSIC_OFFSET_DB = {0: -3.0, 1: -3.3}     # dB added to the stock-matched target: 0 = default (tracks 2..14), 1 = menu
+MUSIC_OFFSET_DB = {0: -4.4, 1: -4.7}     # W.M.D balance: music ~12 dB under weapon SFX (MusicVolume 0.6); 0 = tracks 2..14, 1 = menu
 
 
 def mean_db(wav):

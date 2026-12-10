@@ -212,10 +212,16 @@ def patch_front(front):
 
 
     th2, tl2 = hi_lo(TEAM_DATA)
-    put(0x800650A4, 0x3C020000 | th2); put(0x800650A8, 0x24500000 | tl2)   # lui v0, hi; addiu s0, v0, lo
+    put(0x800650A4, 0x3C020000 | th2); put(0x800650A8, 0x24500000 | tl2)    # builder: s0 = our team table
+
+    # speech default: the game copies speech = LANG_SPEECH[language] (0x80054164) when there are no saved options;
+    # every language now starts on "W.M.D Random" (35). English was 30.
+    LANG_SPEECH = 0x80098DD4
+    assert [word(LANG_SPEECH + 4 * i) for i in range(8)] == [30, 13, 12, 9, 32, 19, 7, 1]
+    for i in range(8): put(LANG_SPEECH + 4 * i, 35)
 
     # ---- Quick Match: both teams are random roster teams, the voice follows the player's team (QSLOT)
-    assert word(0x800650A8) == 0x24500000 | hi_lo(TEAM_DATA)[1], 'default table must have moved first'
+    assert word(0x800650A8) == 0x24500000 | tl2, 'team table pointer must be in place first'
     assert not refs_into(front, CAVE_QA, CAVE_QB_END), 'old team table still referenced'
     assert word(0x8007502C) == 0x3C02800A and word(0x80075034) == 0x2457BEE8 and word(0x8007505C) == 0xAFBF005C
     assert word(0x80075078) == 0x1660000C and word(0x800750B0) == jal(STRCPY) and word(0x800750B8) == 0x02E09021
