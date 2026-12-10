@@ -175,7 +175,7 @@ MIN_RATE = 8000
 # per-line ffmpeg filter before resampling. 84: W.M.D's soil thud is ~0.7 kHz and 11 ms, lost on phone speakers when a
 # grenade rolls (user, 2026-12-10): cut the low end, lift the 2-4 kHz click.
 SFX_FILTER = {84: 'highpass=f=200,treble=g=12:f=2200'}
-SFX_GAIN_DB = {84: 3.0}       # after fit(): over the stock RMS (peak still capped at 30000)
+SFX_GAIN_DB = {}              # after fit(): extra dB for one line (peak still capped at 30000); all equal now
 
 # track -> (bank, stream name); track 0 is unused
 MUSIC = {
@@ -387,8 +387,22 @@ def duration(wav):
 MAX_DRIVE = 1.26
 
 
-def fit(pcm, ref, rate, dur, loop):
-    """Cut / loop a W.M.D clip to dur seconds and match the loudness of the stock line ref (decoded PCM)."""
+# In-match SFX all play at one loudness, the speech level (user, 2026-12-10: walking / jumping were quieter than the
+# voices because each line copied its stock level). RMS over the sounding part only (|x| > 5 % of the peak), so short
+# ticks and long loops compare fairly. Speech: TARGET_RMS 4300 over whole trimmed lines ~ 5000 over their sounding part.
+SFX_TARGET_RMS = 5000
+
+
+def active_rms(x):
+    if not x:
+        return 1.0
+    th = max(abs(v) for v in x) * 0.05
+    a = [v for v in x if abs(v) > th] or x
+    return math.sqrt(sum(v * v for v in a) / len(a)) or 1.0
+
+
+def fit(pcm, ref, rate, dur, loop, target=None):
+    """Cut / loop a W.M.D clip to dur seconds; loudness = the stock line ref (decoded PCM), or active RMS = target."""
     ref_rms, ref_peak = stats(ref)
     n = max(28, int(dur * rate) // 28 * 28)
     if loop:
@@ -411,7 +425,11 @@ def fit(pcm, ref, rate, dur, loop):
             seg[k] = int(seg[k] * k / fi)
         seg += [0] * ((-len(seg)) % 28)
     rms, peak = stats(seg)
-    lim = min(30000, max(ref_peak, 8000) * 1.1)
+    if target:
+        measure, ref_rms, lim = active_rms, target, 30000
+        rms = active_rms(seg)
+    else:
+        measure, lim = (lambda x: stats(x)[0]), min(30000, max(ref_peak, 8000) * 1.1)
     g = ref_rms / rms
     if g * peak <= lim:
         return [int(v * g) for v in seg]
@@ -419,7 +437,7 @@ def fit(pcm, ref, rate, dur, loop):
     lo, hi = lim / peak, MAX_DRIVE * lim / peak                          # gentle only: more drive = audible buzz
     for _ in range(12):                 # drive that brings the RMS to the stock line
         mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if stats(clip(mid))[0] < ref_rms else (lo, mid)
+        lo, hi = (mid, hi) if measure(clip(mid)) < ref_rms else (lo, mid)
     return clip(lo)
 
 
@@ -453,7 +471,7 @@ def build_effect(img, wmd, tmp):
         dur = len(ref) / rates[i] * (1.0 if loops[i] else ext)
         rate = max(MIN_RATE, rates[i])
         pcm = trim(load_pcm(os.path.join(d, name + '.wav'), int(round(rate / pitch)), SFX_FILTER.get(i)))
-        out = fit(pcm, ref, rate, dur, loops[i])
+        out = fit(pcm, ref, rate, dur, loops[i], SFX_TARGET_RMS)
         if i in SFX_GAIN_DB:
             g = min(10 ** (SFX_GAIN_DB[i] / 20), 30000 / max(1, max(abs(v) for v in out)))
             out = [int(v * g) for v in out]
