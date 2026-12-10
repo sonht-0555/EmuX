@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✓ | worms    | tìm ra asset sâu W.M.D: DataIOS/Bundles/SuperBundle.bdl (XOM "MOIK"), XImage container ở 0x762D77 (tên CH_Worm_01, string 46) = 512x512 ETC2 RGBA8 + mip, dữ liệu từ container+118 (texture2ddecoder.decode_etc2a8). Sâu = mảnh 2D ghép (đầu/miệng, mắt, mày, tay…, *Shape_Trans_WMDWorm) + XAnimClipLibrary. Ảnh ở ~/Downloads/WMD_CH_Worm_01.png, ghép thử ~/Downloads/WWP_con_sau_WMD_xem_truoc_2.png | —
 2026-12-10 | ? | worms    | thử "con sâu W.M.D" cho WWP: sâu trong trận W.M.D là mô hình 3D có xương (DataIOS/Bundles/In-Game.bdl, XOM: Worm2016_Worm1w, WormHead), không có sprite; uidata chỉ có ảnh menu/hướng dẫn. Ảnh thử (sâu W.M.D thu về 10x14 px, 16 màu) ở ~/Downloads/WWP_con_sau_WMD_xem_truoc.png; làm thật = đọc XOM + render hàng trăm khung → chờ người dùng quyết | —
 2026-12-10 | ✓ | worms    | iCloud: chỉ giữ Worm_WP01.chd (= bản WP15) + Worm_WA.chd; người dùng muốn từ nay luôn ghi đè Worm_WP01.chd, không đánh số WP02.. | —
 2026-12-10 | ✓ | worms    | Worm_WP15.chd (iCloud): lựu đạn nảy/lăn (dòng 84) về đúng tiếng W.M.D GrenadeImpactSoil_01 (StickGrenadeImpact là của lựu đạn cán dài), thêm SFX_FILTER (highpass 200, treble +12 dB @2.2 kHz) và SFX_GAIN_DB +3 dB: tâm phổ 0.7 → 1.26 kHz, RMS −18 dBFS (gốc −21) | —
