@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ~ | worms    | dựng lại map W.M.D thật: .wld = u32 + zlib JSON (World/scenegraph Node_[n]: WS_SGNodeTexture/Prefab, m_FinalPos, m_Angle, m_Scale, m_Bounds, m_ResID); reslist.txt: ResID = (type<<16)|id, type 3002 ảnh, 3003-3010 prefab (.lnd/.sld/.bld/.drs, JSON + rác cuối → raw_decode, chọn bản đúng themeID); ảnh tra theo tên trong uidata.toc. gav_level_rus_01 dựng được 76 sprite (thiếu Soil_02.png), thu về 594×342 trong khung 960×348 → ~/Downloads/WMD_map_Nga_co_WWP.png; script thử: scratchpad wld/render.py | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd: đội Pierogi Posse đổi giọng Ba Lan → PoorRapper (người dùng: "đội nước khó nghe nhất"). Rapper câu dài làm rate tụt 1974 Hz → MIN_SPEECH_RATE 5000: bộ nào dưới mức thì giữ 5 kHz và cắt câu dài nhất (rapper cắt ở 1.2 s, fade 60 ms); bộ khác không đổi. Quick Match vẫn chạy | —
 2026-12-10 | ~ | worms    | map W.M.D đúng bố cục: người dùng thấy ghép ngẫu nhiên có mảnh vô lý. W.M.D có sẵn: .wld (396, u32 size + zlib) = map thật; .lnd/.bld/.sld (JSON "Worms 2016 World Editor Prefab File", scenegraph Node_[n]) = cụm mảnh ghép sẵn. Hướng tiếp: giải nén .wld, đọc vị trí prefab → vẽ lại map thật | —
 2026-12-10 | ✓ | worms    | iCloud: Worm_WP01_backup_truoc_map.chd = bản trước khi thêm map W.M.D (teams4 + sfx, người dùng xin để sao lưu) | —
