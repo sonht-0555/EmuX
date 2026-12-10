@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ? | worms    | thử "con sâu W.M.D" cho WWP: sâu trong trận W.M.D là mô hình 3D có xương (DataIOS/Bundles/In-Game.bdl, XOM: Worm2016_Worm1w, WormHead), không có sprite; uidata chỉ có ảnh menu/hướng dẫn. Ảnh thử (sâu W.M.D thu về 10x14 px, 16 màu) ở ~/Downloads/WWP_con_sau_WMD_xem_truoc.png; làm thật = đọc XOM + render hàng trăm khung → chờ người dùng quyết | —
 2026-12-10 | ✓ | worms    | iCloud: chỉ giữ Worm_WP01.chd (= bản WP15) + Worm_WA.chd; người dùng muốn từ nay luôn ghi đè Worm_WP01.chd, không đánh số WP02.. | —
 2026-12-10 | ✓ | worms    | Worm_WP15.chd (iCloud): lựu đạn nảy/lăn (dòng 84) về đúng tiếng W.M.D GrenadeImpactSoil_01 (StickGrenadeImpact là của lựu đạn cán dài), thêm SFX_FILTER (highpass 200, treble +12 dB @2.2 kHz) và SFX_GAIN_DB +3 dB: tâm phổ 0.7 → 1.26 kHz, RMS −18 dBFS (gốc −21) | —
 2026-12-10 | ✓ | worms    | Worm_WP14.chd (iCloud, 386 MB): mỗi đội một bộ giọng. GAME 0x80081C44 (id = slot+0x5F, a1 = số đội 1-based) → đội chẵn +46 (helper 5 lệnh ở 0x8004BE80, hàm nhạc 1 bài 0x8004BE74 gọn thành tail call), 10 file GAME*.BIN. Đĩa: 20 nửa bộ 112 KB, 400 khối cặp (IDX 92 dòng + SND A+B, 113 sector) + 35 IDX gốc nhân đôi; FRONT stub tính LBA = base + cặp*113; teamvoice lấy 2 đội đầu theo ô roster → cặp a*20+b, QM quét như trận thường. Test headless: bảng 96-141/142-187 đủ, game phát id 137/140 (đội lẻ) và 165 (đội chẵn), trận chạy bình thường | —
