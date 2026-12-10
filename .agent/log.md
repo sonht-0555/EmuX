@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-10 | ✗ | worms    | sâu W.M.D pixel art tự vẽ (A viền / B không viền): người dùng chê xấu; tìm sprite W.M.D trên mạng (spriters-resource, itch.io, opengameart, fandom): không có bản rip/fan sprite cỡ nhỏ nào của sâu W.M.D → giữ sprite WWP | —
 2026-12-10 | ✗ | worms    | bỏ ý thay sprite sâu bằng W.M.D: người dùng xem ảnh ghép thu về cỡ WWP, mắt mũi không rõ bằng sâu WWP vẽ tay → giữ sprite gốc | —
 2026-12-10 | ✓ | worms    | tìm ra asset sâu W.M.D: DataIOS/Bundles/SuperBundle.bdl (XOM "MOIK"), XImage container ở 0x762D77 (tên CH_Worm_01, string 46) = 512x512 ETC2 RGBA8 + mip, dữ liệu từ container+118 (texture2ddecoder.decode_etc2a8). Sâu = mảnh 2D ghép (đầu/miệng, mắt, mày, tay…, *Shape_Trans_WMDWorm) + XAnimClipLibrary. Ảnh ở ~/Downloads/WMD_CH_Worm_01.png, ghép thử ~/Downloads/WWP_con_sau_WMD_xem_truoc_2.png | —
 2026-12-10 | ? | worms    | thử "con sâu W.M.D" cho WWP: sâu trong trận W.M.D là mô hình 3D có xương (DataIOS/Bundles/In-Game.bdl, XOM: Worm2016_Worm1w, WormHead), không có sprite; uidata chỉ có ảnh menu/hướng dẫn. Ảnh thử (sâu W.M.D thu về 10x14 px, 16 màu) ở ~/Downloads/WWP_con_sau_WMD_xem_truoc.png; làm thật = đọc XOM + render hàng trăm khung → chờ người dùng quyết | —
