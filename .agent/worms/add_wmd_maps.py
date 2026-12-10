@@ -1,5 +1,6 @@
-"""Worms World Party (USA) PS1: landscapes built from Worms W.M.D terrain art, put in place of Armageddon maps that
-add_armageddon_maps.py added (same file, same size, so the 339-file table is untouched). Run it last.
+"""Worms World Party (USA) PS1: every Custom Terrain map (WWP's 18 bitmaps + the 22 that add_armageddon_maps.py added)
+replaced by a real Worms W.M.D map, rebuilt from its world file. Same files, same size, so the 339-file table is
+untouched. Run it last.
 
 Usage: add_wmd_maps.py <in.bin> <out.bin> [--preview DIR]
 Needs Pillow, numpy, scipy, texture2ddecoder and the W.M.D app (/Applications/WormsWMD.app).
@@ -15,8 +16,9 @@ Needs Pillow, numpy, scipy, texture2ddecoder and the W.M.D app (/Applications/Wo
   themeID matches), placed by m_FinalPos / m_Angle (deg) / m_Scale, sized by m_Bounds. m_ResID = (type << 16) | id
   from reslist.txt ([TEXTURE] id "file.png" = type 3002; [PREFAB] id type theme name "file"). Images come from the
   tpage atlases by name. Drawn by (m_Tier, m_RenderPriority), then fitted into 960x348 standing on the bottom edge.
-- FRONT.BIN: the list names of the replaced maps live in add_armageddon_maps.py's name blob (CAVE_NAMES, pointer table
-  after the theme array in CAVE_CODE); the blob is repacked with the new names and the format string stays put.
+- FRONT.BIN: add_armageddon_maps.py's name stub (CAVE_CODE, 17 words) is rewritten so all 40 entries send their text
+  by pointer (UI message 0x26); 40 pointers + names go in its name cave (CAVE_NAMES) around the format string,
+  which stays where its stub expects it. Missions after the 40 keep string id - 22.
 """
 import os
 import random
@@ -35,9 +37,37 @@ sys.path.insert(0, HERE)
 from add_wmd_sfx_music import Image as Disc, find_file, FRONT_BASE   # noqa: E402
 
 WADS = '/Applications/WormsWMD.app/Wrapper/WormsWMD.app/wads_iOS/'
-# (W file number it replaces, list name, W.M.D source: a real map "*.wld" or an atlas to compose from, layout seed)
-MAPS = [(1, 'WMD Jungle', 'tpage_4.tga', 3), (2, 'WMD Russia', 'gav_level_rus_01.wld', 0),
-        (3, 'WMD Mexico', 'tpage_20.tga', 7)]
+# Custom Terrain list (40 entries, all replaced): 0..17 = DATAPSX/BITMAPS/<file>.IMG (WWP's own bitmaps, alphabetical =
+# list order), 18..39 = DATAPSX/WATER/W0..W21.IMG (add_armageddon_maps.py). (list name, W.M.D source): a real map
+# "*.wld" or a tpage atlas to compose from. W.M.D's caverns and jw_island_* maps are seeds for its random landscape
+# generator (only RandomStart / Exclusion nodes), so only hand-made maps are used.
+BITMAPS = ['ARTCLASS', 'BEACH', 'BIRTHDAY', 'CANYONS', 'CARS', 'FISH', 'FRUIT', 'GUNBOX', 'HOLLAND', 'JUNK', 'SPACE',
+           'SQUIGGLE', 'STONES', 'T17LOGO', 'TREASURE', 'VILLAGE', 'WINDMILL', 'WITCH']
+SLOTS = ['DATAPSX/BITMAPS/%s.IMG' % b for b in BITMAPS] + ['DATAPSX/WATER/W%d.IMG' % k for k in range(22)]
+MAPS = [
+    ('Russia Fortress', 'adam_russia_boss.wld'), ('Russia Ring', 'adam_russia_medium.wld'),
+    ('Russia Outpost', 'gav_level_rus_01.wld'), ('Russia Cathedral', 'gav_level_rus_02.wld'),
+    ('Cool As Ice', 'gav_retro_coolasice.wld'), ('Russia Peaks', 'karl_russia_01.wld'),
+    ('Mexico Mesas', 'adam_mexico_challenge.wld'), ('Mexico Arches', 'adam_mexico_hard.wld'),
+    ('Mexico Canyon', 'gav_level_mex_01.wld'), ('Steeplejack', 'gav_retro_steeplejack.wld'),
+    ('Mexico Towers', 'jax_mexico_medium.wld'), ('Mexico Bridges', 'karl_mexico_02.wld'),
+    ('China Junk', 'china.wld'), ('China Pagodas', 'jax_china_challenge.wld'),
+    ('China Harbour', 'jax_china_veryeasy.wld'), ('China Temple', 'jax_china_veryhard.wld'),
+    ('China Lanterns', 'karl_china_02.wld'), ('China Docks', 'karl_china_03.wld'),
+    ('England Hills', 'adam_england_challenge.wld'), ('England Six', 'eng6player.wld'),
+    ('England Manor', 'england.wld'), ('England Abbey', 'gav_level_eng_01.wld'),
+    ('England Castle', 'gav_level_eng_02.wld'), ('England Green', 'jax_england_veryeasy.wld'),
+    ('England Hangar', 'karl_england_01.wld'), ('England Airship', 'karl_england_02.wld'),
+    ('Jungle Temple', 'gav_level_jungle_01.wld'), ('Jungle Ruins', 'jax_jungle_hard.wld'),
+    ('Jungle Ridge', 'jungle.wld'), ('Jungle Pyramid', 'karl_jungle_example_01.wld'),
+    ('Jungle Falls', 'gav_challenge_level_02.wld'),
+    ('USA Canyon', 'gav_level_usa_01.wld'), ('USA Quarry', 'gav_level_usa_02.wld'),
+    ('USA Bunker', 'jax_usa_challenge.wld'), ('USA Mesa', 'jax_usa_easy.wld'),
+    ('USA Frontier', 'jax_usa_veryhard.wld'), ('USA Deathmatch', 'unturned_deathmatch.wld'),
+    ('Carentan', 'carentan_level_01.wld'), ('Carentan Town', 'carentan_level_05.wld'),
+    ('Match Point', 'match4.wld'),
+]
+assert len(MAPS) == len(SLOTS) == 40
 W, H, IMG_SIZE = 960, 348, 334288
 CAVE_CODE, CAVE_NAMES, N_NAMES = 0x800864F0, 0x80086910, 22
 PTR_TABLE = CAVE_CODE + 17 * 4 + 25 * 4 + 8      # add_armageddon_maps.py: stub1, theme array, MANHAT, then pointers
@@ -110,9 +140,14 @@ def compose(parts, seed):
 
 
 # ---------------------------------------------------------------- real W.M.D maps
+_CACHE = {}
+
+
 def render_world(name, scale=0.25):
     import json, math, zlib
-    T = toc_full(); wadf = open(WADS + 'uidata_0.wad', 'rb')
+    if not _CACHE:
+        _CACHE.update(T=toc_full(), wadf=open(WADS + 'uidata_0.wad', 'rb'), atlases={})
+    T, wadf, atlases = _CACHE['T'], _CACHE['wadf'], _CACHE['atlases']
     def raw(e):
         wadf.seek(e[0]); return wadf.read(e[1])
     dec = json.JSONDecoder()
@@ -121,7 +156,6 @@ def render_world(name, scale=0.25):
     tex = {3002 << 16 | int(m.group(1)): m.group(2) for m in re.finditer(r'\[TEXTURE\] (\d+) "([^"]+)"', res)}
     pre = {int(m.group(2)) << 16 | int(m.group(1)): (m.group(5), int(m.group(3)))
            for m in re.finditer(r'\[PREFAB\] (\d+) (\d+) (\d+) "([^"]+)" "([^"]+)"', res)}
-    atlases = {}
     def image(fname):
         es = T.get(fname.lower())
         if not es:
@@ -196,47 +230,73 @@ def preview(idx, pal, path):
 
 
 # ---------------------------------------------------------------- disc
-def rename(img, new):
+def rename(img, names):
+    """All 40 list entries get their text by pointer (UI message 0x26); missions after them as before."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('maps', os.path.join(HERE, 'add_armageddon_maps.py'))
+    mp = importlib.util.module_from_spec(spec); spec.loader.exec_module(mp)
     flba, fsize = find_file(img, 'FRONT.BIN')
-    front = bytearray(img.data(flba, (fsize + 2047) // 2048)[:fsize])
+    orig = img.data(flba, (fsize + 2047) // 2048)[:fsize]; front = bytearray(orig)
     off = lambda a: a - FRONT_BASE
-    ptrs = list(struct.unpack_from('<%dI' % N_NAMES, front, off(PTR_TABLE)))
-    names = [bytes(front[off(p):front.index(b'\0', off(p))]).decode() for p in ptrs]
-    old_len = front.find(FMT, off(CAVE_NAMES), off(CAVE_NAMES) + 796) - off(CAVE_NAMES)   # room up to the format string
-    assert old_len >= sum(len(n) + 1 for n in names), 'name blob layout changed'
-    for k, n in new.items():
-        names[k] = n
-    blob = b''.join(n.encode() + b'\0' for n in names)
-    assert len(blob) <= old_len, 'new names longer than the old ones'
-    front[off(CAVE_NAMES):off(CAVE_NAMES) + old_len] = blob.ljust(old_len, b'\0')
-    p = CAVE_NAMES
-    for i, n in enumerate(names):
-        struct.pack_into('<I', front, off(PTR_TABLE) + 4 * i, p); p += len(n) + 1
-    orig = img.data(flba, (fsize + 2047) // 2048)[:fsize]
+    first = struct.unpack_from('<I', front, off(CAVE_CODE))[0]
+    assert first in (0x24E9FF0D, 0x24E9FF1F), 'unexpected name stub (%08x)' % first   # addiu t1,a3,-243 / -225
+    fmt_at = front.find(FMT, off(CAVE_NAMES), off(CAVE_NAMES) + 796) - off(CAVE_NAMES)
+    assert fmt_at > 0
+    tail = (fmt_at + len(FMT) + 3) & ~3; ptrs_at = tail; free2 = ptrs_at + 4 * len(names)
+    region = [[0, fmt_at], [free2, 796]]
+    blob = bytearray(front[off(CAVE_NAMES):off(CAVE_NAMES) + 796])
+    for r in region:
+        blob[r[0]:r[1]] = bytes(r[1] - r[0])
+    ptrs = []
+    for n in names:
+        b = n.encode() + b'\0'
+        r = next(r for r in region if r[1] - r[0] >= len(b))
+        blob[r[0]:r[0] + len(b)] = b; ptrs.append(CAVE_NAMES + r[0]); r[0] += len(b)
+    struct.pack_into('<%dI' % len(ptrs), blob, ptrs_at, *ptrs)
+    front[off(CAVE_NAMES):off(CAVE_NAMES) + 796] = blob
+    hp, lp = mp.hi_lo(CAVE_NAMES + ptrs_at)
+    stub = mp.assemble(CAVE_CODE, [
+        ('addiu', 't1', 'a3', -225),          # t1 = list index
+        ('sltiu', 't0', 't1', len(names)),
+        ('beqz', 't0', 'missions'),
+        ('nop',),
+        ('lui', 't2', hp), ('addiu', 't2', 't2', lp),
+        ('sll', 't1', 't1', 2), ('addu', 't2', 't2', 't1'),
+        ('lw', 'a3', 0, 't2'),
+        ('j', mp.UI_SEND),
+        ('addiu', 'a1', 'zero', 0x26),        # UI message 0x26: text by pointer
+        ('label', 'missions'),
+        ('addiu', 'a3', 'a3', -N_NAMES),      # missions sit N_NAMES lower than their string id
+        ('j', mp.UI_SEND),
+        ('nop',), ('nop',), ('nop',), ('nop',),
+    ])
+    assert len(stub) == 17 * 4
+    front[off(CAVE_CODE):off(CAVE_CODE) + len(stub)] = stub
     for k in range((fsize + 2047) // 2048):
         chunk = bytes(front[k * 2048:(k + 1) * 2048])
         if chunk != orig[k * 2048:(k + 1) * 2048]:
             img.write_data(flba + k, chunk)
-    return names
 
 
 def main(src, dst, preview_dir=None):
     if os.path.abspath(src) != os.path.abspath(dst):
         shutil.copyfile(src, dst)
-    img = Disc(dst); t = toc(); new = {}
-    for num, name, page, seed in MAPS:
-        canvas = render_world(page) if page.endswith('.wld') else compose(pieces(atlas(t[page])), seed)
+    img = Disc(dst); t = None
+    for path, (name, source) in zip(SLOTS, MAPS):
+        if source.endswith('.wld'):
+            canvas = render_world(source)
+        else:
+            t = t or toc(); canvas = compose(pieces(atlas(t[source])), 1)
         data, idx, pal = to_img(canvas)
-        lba, size = find_file(img, 'DATAPSX/WATER/W%d.IMG' % num)
-        assert size == IMG_SIZE, size
+        lba, size = find_file(img, path)
+        assert size == IMG_SIZE, (path, size)
         blob = data.ljust((size + 2047) // 2048 * 2048, b'\0')
         for k in range(len(blob) // 2048):
             img.write_data(lba + k, blob[k * 2048:(k + 1) * 2048])
-        new[num] = name
         if preview_dir:
-            preview(idx, pal, os.path.join(preview_dir, 'W%d_%s.png' % (num, name.replace(' ', '_'))))
-        print('W%d.IMG <- %s (%s)' % (num, name, page))
-    print('list:', ', '.join(rename(img, new)))
+            preview(idx, pal, os.path.join(preview_dir, '%02d_%s.png' % (SLOTS.index(path), name.replace(' ', '_'))))
+        print('%-28s <- %-17s %s' % (path, name, source), flush=True)
+    rename(img, [n for n, _ in MAPS])
     img.f.close()
 
 
