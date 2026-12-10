@@ -487,7 +487,8 @@ def build_menu(img, wmd, tmp):
     streams = {}; out = bytearray(); table = []; report = []
     for i, (bank, name) in enumerate(MENU):
         stock = data[offs[i]:offs[i + 1]]
-        loop = any(stock[k + 1] & 2 for k in range(0, len(stock), 16))
+        # loop flag (0x02) on a data block; the trailing silent 0x07 block also has bit 1 set, so skip it
+        loop = any(stock[k + 1] & 2 and stock[k + 1] != 7 for k in range(0, len(stock), 16))
         ref = adpcm_decode(stock)
         bank_path = os.path.join(wmd, bank + '.bank')
         if bank not in streams:
