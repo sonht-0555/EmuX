@@ -140,7 +140,7 @@ SFX = [
     'CrateImpactWeap_01',                    # 81 match   WA PC: CrateImpact.wav (khớp sóng âm 0.999); trước: vật rơi chạm đất (thùng, thư Mail Strike, đá Earthquake)
     'BananaBombImpact_01',                   # 82 certain WA PC: BananaImpact.wav (khớp sóng âm 0.994); trước: Banana nảy
     'GirderPlace',                           # 83 match   WA PC: GIRDERIMPACT.WAV (khớp sóng âm 0.994); trước: 0.36 s (chưa nghe thấy)
-    'StickGrenadeImpact',                    # 84 certain (người dùng chọn 2026-12-10: Soil_01 quá trầm, lăn nghe không rõ) WA PC: GRENADEIMPACT.WAV (khớp sóng âm 0.991); trước: lựu đạn / dynamite / vase nảy
+    'GrenadeImpactSoil_01',                  # 84 certain (đúng tiếng W.M.D; làm sáng bằng SFX_FILTER, người dùng chọn 2026-12-10) WA PC: GRENADEIMPACT.WAV (khớp sóng âm 0.991); trước: lựu đạn / dynamite / vase nảy
     'OilDrumImpact',                         # 85 match   WA PC: OilDrumImpact.wav (khớp sóng âm 0.995); trước: đất đá rơi (Earthquake)
     'WormSelect',                            # 86 match   WA PC: WORMSELECT.WAV (khớp sóng âm 0.972); trước: 0.02 s click (chưa nghe thấy)
     'GrenadeEquip',                          # 87 certain WA PC: CursorSelect.wav (khớp sóng âm 0.997); trước: chọn vũ khí
@@ -172,6 +172,10 @@ MENU = [
     ('Frontend', 'UI_Rank_Up'),              # 8  4.5 s loud jingle
 ]
 MIN_RATE = 8000
+# per-line ffmpeg filter before resampling. 84: W.M.D's soil thud is ~0.7 kHz and 11 ms, lost on phone speakers when a
+# grenade rolls (user, 2026-12-10): cut the low end, lift the 2-4 kHz click.
+SFX_FILTER = {84: 'highpass=f=200,treble=g=12:f=2200'}
+SFX_GAIN_DB = {84: 3.0}       # after fit(): over the stock RMS (peak still capped at 30000)
 
 # track -> (bank, stream name); track 0 is unused
 MUSIC = {
@@ -339,9 +343,9 @@ def run(cmd, **kw):
     return subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
 
 
-def load_pcm(wav, rate):
-    """Any audio -> mono s16 at rate."""
-    r = run(['ffmpeg', '-v', 'error', '-i', wav, '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'])
+def load_pcm(wav, rate, af=None):
+    """Any audio -> mono s16 at rate (af: optional ffmpeg filter first)."""
+    r = run(['ffmpeg', '-v', 'error', '-i', wav] + (['-af', af] if af else []) + ['-ac', '1', '-ar', str(rate), '-f', 's16le', '-'])
     return list(array.array('h', r.stdout))
 
 
@@ -448,8 +452,12 @@ def build_effect(img, wmd, tmp):
         ref = adpcm_decode(stock)
         dur = len(ref) / rates[i] * (1.0 if loops[i] else ext)
         rate = max(MIN_RATE, rates[i])
-        pcm = trim(load_pcm(os.path.join(d, name + '.wav'), int(round(rate / pitch))))
-        return adpcm_encode(fit(pcm, ref, rate, dur, loops[i]), loops[i]), rate, name + ('' if pitch == 1.0 else ' x%.2f' % pitch)
+        pcm = trim(load_pcm(os.path.join(d, name + '.wav'), int(round(rate / pitch)), SFX_FILTER.get(i)))
+        out = fit(pcm, ref, rate, dur, loops[i])
+        if i in SFX_GAIN_DB:
+            g = min(10 ** (SFX_GAIN_DB[i] / 20), 30000 / max(1, max(abs(v) for v in out)))
+            out = [int(v * g) for v in out]
+        return adpcm_encode(out, loops[i]), rate, name + ('' if pitch == 1.0 else ' x%.2f' % pitch)
 
     # every line at its stock length, then the EXTEND lines one by one (dict order) while the total still fits
     lines = [line(i, 1.0) for i in range(94)]
