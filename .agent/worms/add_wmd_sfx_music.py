@@ -175,7 +175,7 @@ MIN_RATE = 8000
 # per-line ffmpeg filter before resampling. 84: W.M.D's soil thud is ~0.7 kHz and 11 ms, lost on phone speakers when a
 # grenade rolls (user, 2026-12-10): cut the low end, lift the 2-4 kHz click.
 SFX_FILTER = {84: 'highpass=f=200,treble=g=12:f=2200'}
-SFX_GAIN_DB = {}              # after fit(): extra dB for one line (peak still capped at 30000); all equal now
+SFX_GAIN_DB = {84: 3.0, 91: 3.0, 92: 3.0}   # after fit(): over the stock RMS (peak still capped at 30000); 91/92 walking
 
 # track -> (bank, stream name); track 0 is unused
 MUSIC = {
@@ -387,7 +387,7 @@ def duration(wav):
 MAX_DRIVE = 1.26
 
 
-# In-match SFX all play at one loudness, the speech level (user, 2026-12-10: walking / jumping were quieter than the
+# Option (not used): in-match SFX all at one loudness, the speech level (user, 2026-12-10, then too loud overall: walking / jumping were quieter than the
 # voices because each line copied its stock level). RMS over the sounding part only (|x| > 5 % of the peak), so short
 # ticks and long loops compare fairly. Speech: TARGET_RMS 4300 over whole trimmed lines ~ 5000 over their sounding part.
 SFX_TARGET_RMS = 5000
@@ -471,7 +471,7 @@ def build_effect(img, wmd, tmp):
         dur = len(ref) / rates[i] * (1.0 if loops[i] else ext)
         rate = max(MIN_RATE, rates[i])
         pcm = trim(load_pcm(os.path.join(d, name + '.wav'), int(round(rate / pitch)), SFX_FILTER.get(i)))
-        out = fit(pcm, ref, rate, dur, loops[i], SFX_TARGET_RMS)
+        out = fit(pcm, ref, rate, dur, loops[i])        # stock level (SFX_TARGET_RMS for all was too loud)
         if i in SFX_GAIN_DB:
             g = min(10 ** (SFX_GAIN_DB[i] / 20), 30000 / max(1, max(abs(v) for v in out)))
             out = [int(v * g) for v in out]
