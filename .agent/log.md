@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-11 | ✓ | worms    | tiếng đi (91, 92) +3 dB → +1.6 dB (x1.2, người dùng: x1.4 vẫn to). Build lại Worm_WP01.chd + Worm_WP01_maptest.chd | —
 2026-12-11 | ✓ | worms    | người dùng: SFX cùng mức giọng nói "to quá" → bỏ, về mức theo tiếng gốc như trước; chỉ thêm SFX_GAIN_DB +3 dB cho tiếng đi (dòng 91, 92), giữ +3 dB lựu đạn (84). Build lại Worm_WP01.chd + Worm_WP01_maptest.chd | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd + Worm_WP01_maptest.chd: mọi tiếng EFFECT trong trận cùng một độ to = giọng nói (người dùng: đi/nhảy nhỏ hơn voice). fit(..., target): RMS phần có tiếng (|x|>5% đỉnh) = SFX_TARGET_RMS 5000, đỉnh ≤ 30000, drive ≤ 1.26; bỏ +3 dB riêng dòng 84. Đo lại: trung vị −16.3 dBFS, 88/94 dòng trong ±1 dB; nhỏ nhất FireLoop −21.8, DynamiteFuse −19 (đỉnh nhọn, chạm giới hạn chống rè). Nhạc, menu không đổi | —
 2026-12-10 | ✓ | worms    | Worm_WP01.chd build lại KHÔNG có bước add_wmd_maps.py (người dùng: WP01 = bản đầy đủ trừ phần map làm tối nay; map W.M.D chỉ ở Worm_WP01_maptest.chd). Chuỗi WP01: maps.chd → speech → teams → sfx; maptest thêm add_wmd_maps.py cuối. Danh sách Custom Terrain đã chụp: map gốc + Armageddon như cũ | —

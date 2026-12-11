@@ -175,7 +175,7 @@ MIN_RATE = 8000
 # per-line ffmpeg filter before resampling. 84: W.M.D's soil thud is ~0.7 kHz and 11 ms, lost on phone speakers when a
 # grenade rolls (user, 2026-12-10): cut the low end, lift the 2-4 kHz click.
 SFX_FILTER = {84: 'highpass=f=200,treble=g=12:f=2200'}
-SFX_GAIN_DB = {84: 3.0, 91: 3.0, 92: 3.0}   # after fit(): over the stock RMS (peak still capped at 30000); 91/92 walking
+SFX_GAIN_DB = {84: 3.0, 91: 1.6, 92: 1.6}   # after fit(): over the stock RMS (peak capped at 30000); 91/92 walking x1.2
 
 # track -> (bank, stream name); track 0 is unused
 MUSIC = {
