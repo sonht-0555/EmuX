@@ -37,11 +37,10 @@ import sys
 import tempfile
 
 WMD_DIR = '/Applications/WormsWMD.app/Wrapper/WormsWMD.app/Audio/Mobile'
-BANKS = [  # one per country, then English characters
-    'Chinese_Female', 'FrenchMale', 'SpanishMale', 'BrazilPortugueseMale', 'RussianFemale', 'GermanMale',
-    'ItalianFemale', 'PoorRapper',
-    'HatFilms', 'OutsideXbox', 'AchievementHunters', 'ClassicMale', 'ClassicFemale', 'ActionHero', 'SoulMan',
-    'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer',
+BANKS = [  # the 16 team voices (add_wmd_teams.py TEAMS), then 4 more for unknown teams / the random pick
+    'Chinese_Female', 'FrenchMale', 'ActionHero', 'WildWest', 'RussianFemale', 'SnobbyLady',
+    'ItalianFemale', 'PoorRapper', 'ValleyGirl', 'Pathe', 'WiseProphet', 'ClassicMale', 'ClassicFemale',
+    'ArcticExplorer', 'SoulMan', 'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer',
 ]
 # WWP slot (Whisper on ENGLISH.SND) -> W.M.D event
 SLOTS = [

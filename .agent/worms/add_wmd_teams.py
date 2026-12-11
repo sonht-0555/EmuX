@@ -40,26 +40,26 @@ RAND, STRCPY, CTX = 0x80023BB0, 0x80023D50, 0x80093488
 RANDOM_AT, PICKED, PICKED_HI = 0x800879D0, 0x80087A14, 0x8008   # add_wmd_speech.py anchors (checked below)
 
 # add_wmd_speech.py BANKS order
-BANKS = ['Chinese_Female', 'FrenchMale', 'SpanishMale', 'BrazilPortugueseMale', 'RussianFemale', 'GermanMale',
-         'ItalianFemale', 'PoorRapper', 'HatFilms', 'OutsideXbox', 'AchievementHunters', 'ClassicMale', 'ClassicFemale',
-         'ActionHero', 'SoulMan', 'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer']
+BANKS = ['Chinese_Female', 'FrenchMale', 'ActionHero', 'WildWest', 'RussianFemale', 'SnobbyLady',
+         'ItalianFemale', 'PoorRapper', 'ValleyGirl', 'Pathe', 'WiseProphet', 'ClassicMale', 'ClassicFemale',
+         'ArcticExplorer', 'SoulMan', 'AngryScott', 'DrillInstructor', 'Bobby', 'Magician', 'Farmer']
 # (team, voice bank, worms, cpu, skill, ints 2/3, byte) - W.M.D's own pun names where it has them (China, Russia, UK)
 TEAMS = [
     ('Far East', 'Chinese_Female', ['Ah Mei Zing', 'Fei Ling', 'Ho Li Kau', 'Mi Pun Chu'], 1, -20, 0, 0, 3),
     ('Tanked Up', 'RussianFemale', ['Ivan Tukilyoo', 'Ikan Pullitov', 'Blowya Soxov', 'Yuri Crass'], 1, -40, 0, 0, 6),
     ('Les Escargots', 'FrenchMale', ['Pierre Pressure', 'Jean Poole', 'Hugo First', 'Sacre Bleu'], 1, -60, 2, 2, 8),
-    ('Los Gusanos', 'SpanishMale', ['Juan Shot', 'Juan Moore', 'Paco Lunch', 'Don Quixworm'], 1, -80, 3, 3, 9),
-    ('Samba Squad', 'BrazilPortugueseMale', ['Pele Mele', 'Ronaldinworm', 'Carnaval', 'Caipirinha'], 1, -100, 4, 4, 6),
-    ('Wurm Kommando', 'GermanMale', ['Hans Down', 'Otto Matic', 'Herr Raising', 'Bratwurm'], 1, -40, 1, 5, 5),
+    ('Action Heroes', 'ActionHero', ['Rambworm', 'Die Hard', 'Bruce Worm', 'Arnie'], 1, -80, 3, 3, 9),
+    ('Wild Bunch', 'WildWest', ['Billy the Worm', 'Wyatt Wurp', 'Doc Holiday', 'Calamity Jane'], 1, -100, 4, 4, 6),
+    ('High Society', 'SnobbyLady', ['Lady Muck', 'Duchess', 'Lady Penelope', 'Earl Grey'], 1, -40, 1, 5, 5),
     ('La Famiglia', 'ItalianFemale', ['Mama Mia', 'Al Dente', 'Gary Baldi', 'Pasta La Vista'], 1, -60, 3, 6, 2),
     ('Poor Rappers', 'PoorRapper',     ['MC Wriggle', 'Lil Squirm', 'Worm Shady', 'Notorious WORM'], 1, -80, 0, 1, 0),
     ('Tartan Army', 'AngryScott', ['Hamish', 'Haggis', 'Wee Jock', 'Och Aye'], 0, 0, 0, 0, 7),
-    ('Brit Squad', 'Bobby', ['Robin Banks', 'Rusty Nale', 'Bill Ding', 'Hugh Midd'], 0, 0, 0, 0, 1),
-    ('The Cavalry', 'DrillInstructor', ['Sarge', 'Trooper', 'Private', 'Monty'], 0, 0, 1, 1, 3),
-    ('Boffins', 'SoulMan', ['Hawking', 'Einstein', 'Newton', 'Tesla'], 0, 0, 2, 2, 8),
-    ('Hat Films', 'HatFilms', ['Ross', 'Alsmiffy', 'Trott', 'Spiffing'], 0, 0, 3, 3, 9),
-    ('Outside Xbox', 'OutsideXbox', ['Andy', 'Mike', 'Jane', 'Ellen'], 0, 0, 4, 4, 6),
-    ('Achieve Hunters', 'AchievementHunters', ['Geoff', 'Jack', 'Michael', 'Gavin'], 0, 0, 1, 5, 5),
+    ('The Old Bill', 'Bobby', ['PC Plod', 'Sgt Nabbit', 'Copper', 'Inspector Worm'], 0, 0, 0, 0, 1),
+    ('Boot Camp', 'DrillInstructor', ['Sarge', 'Maggot', 'Private Parts', 'Grunt'], 0, 0, 1, 1, 3),
+    ('Soul Brothers', 'SoulMan', ['Funky Worm', 'Mr Smooth', 'Groove', 'Disco Dan'], 0, 0, 2, 2, 8),
+    ('Like Totally', 'ValleyGirl', ['Tiffany', 'Britney', 'Brittani', 'Kayleigh'], 0, 0, 3, 3, 9),
+    ('Newsreel', 'Pathe', ['Stop Press', 'Headline', 'Newsflash', 'Extra Extra'], 0, 0, 4, 4, 6),
+    ('The Prophets', 'WiseProphet', ['Oracle', 'Nostradamus', 'Sage', 'Guru'], 0, 0, 1, 5, 5),
     ('Magic Circle', 'Magician', ['Ali Kazam', 'Hokus Pokus', 'Presto', 'Bunny Hat'], 0, 0, 3, 6, 2),
 ]
 
