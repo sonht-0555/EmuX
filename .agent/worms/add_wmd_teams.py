@@ -52,7 +52,7 @@ TEAMS = [
     ('Samba Squad', 'BrazilPortugueseMale', ['Pele Mele', 'Ronaldinworm', 'Carnaval', 'Caipirinha'], 1, -100, 4, 4, 6),
     ('Wurm Kommando', 'GermanMale', ['Hans Down', 'Otto Matic', 'Herr Raising', 'Bratwurm'], 1, -40, 1, 5, 5),
     ('La Famiglia', 'ItalianFemale', ['Mama Mia', 'Al Dente', 'Gary Baldi', 'Pasta La Vista'], 1, -60, 3, 6, 2),
-    ('Pierogi Posse', 'PoorRapper',    ['Kielbasa', 'Polka Dot', 'Pierogi', 'Zubrowka'], 1, -80, 0, 1, 0),
+    ('Poor Rappers', 'PoorRapper',     ['MC Wriggle', 'Lil Squirm', 'Worm Shady', 'Notorious WORM'], 1, -80, 0, 1, 0),
     ('Tartan Army', 'AngryScott', ['Hamish', 'Haggis', 'Wee Jock', 'Och Aye'], 0, 0, 0, 0, 7),
     ('Brit Squad', 'Bobby', ['Robin Banks', 'Rusty Nale', 'Bill Ding', 'Hugh Midd'], 0, 0, 0, 0, 1),
     ('The Cavalry', 'DrillInstructor', ['Sarge', 'Trooper', 'Private', 'Monty'], 0, 0, 1, 1, 3),
