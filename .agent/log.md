@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-11 | ~ | worms    | mở khoá: tiến độ nhiệm vụ lưu theo đội (slot+0xE4+12k, 45 nhiệm vụ); FRONT 0x8006658C (số nhiệm vụ qua liên tiếp, max các đội người) → patch_unlock.py: luôn 45. Custom Terrain hiện đủ 45 map nhiệm vụ sau Toy Box (đã chụp). Chưa kiểm tra màn chơi nhiệm vụ (headless không di chuyển được trong menu chơi đơn); chưa xuất, chờ người dùng xem | —
 2026-12-11 | ✓ | worms    | đội rapper đổi tên Pierogi Posse → "Poor Rappers" (theo tên giọng W.M.D), sâu: MC Wriggle, Lil Squirm, Worm Shady, Notorious WORM; build lại Worm_WP01.chd + maptest. Lưu ý: thẻ nhớ đã lưu đội cũ thì vẫn hiện tên cũ (đội mặc định chỉ dùng khi chưa có dữ liệu lưu) | —
 2026-12-11 | ✓ | worms    | xuất 48 bộ giọng W.M.D (bỏ _Radio, Samples, Template, 2 bộ Incidental rỗng) vào ~/Downloads/WMD_tat_ca_giong: 7 câu mỗi bộ, nghỉ 1 s; tên file ghi DANG DUNG/RANDOM | —
 2026-12-11 | ✓ | worms    | tiếng đi (91, 92) +3 dB → +1.6 dB (x1.2, người dùng: x1.4 vẫn to). Build lại Worm_WP01.chd + Worm_WP01_maptest.chd | —
