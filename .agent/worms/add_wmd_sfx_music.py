@@ -1,7 +1,8 @@
 """Worms World Party (USA) PS1: replace the sound effects (EFFECT.IDX/.SND) and the music (MUSIC1/2.XA) with
 Worms W.M.D audio (iOS app, FMOD .bank). Everything is rewritten in place: no new file, no LBA read, no PVD change.
 
-Usage: add_wmd_sfx_music.py <in.bin> <out.bin> [<W.M.D Audio/Mobile dir>]
+Usage: add_wmd_sfx_music.py <in.bin> <out.bin> [<W.M.D Audio/Mobile dir>] [--stock-effect]
+  --stock-effect keeps the stock in-match EFFECT.IDX/.SND (only menu sounds and music change).
 Needs vgmstream-cli, ffmpeg (brew) and psxavenc (WonderfulToolchain/psxavenc; not in brew, build with
   cc -O2 -std=c11 -D_POSIX_C_SOURCE=201112L -D_DARWIN_C_SOURCE -include libavutil/mem.h -Ilibpsxav -I<dir with
   config.h: #define VERSION "git"> $(pkg-config --cflags --libs libavformat libavcodec libavutil libswresample libswscale)
@@ -686,7 +687,7 @@ def patch_playlist(img):
     return done
 
 
-def main(src, dst, wmd=WMD_DIR):
+def main(src, dst, wmd=WMD_DIR, stock_effect=False):
     for tool in ('vgmstream-cli', 'ffmpeg', 'ffprobe'):
         assert shutil.which(tool), tool + ' missing'
     assert os.path.exists(PSXAVENC), 'psxavenc missing (set PSXAVENC)'
@@ -701,10 +702,13 @@ def main(src, dst, wmd=WMD_DIR):
         img.f.close()
         sys.exit('already patched (FRONT music table = %r): run it on the image before this script' % (old,))
     with tempfile.TemporaryDirectory() as tmp:
-        size, ext, rep = build_effect(img, wmd, tmp)
-        print('EFFECT.SND: %d / %d B (extended lines: %s)' % (size, EFFECT_SIZE, ext))
-        for i, s, r, b in rep:
-            print('  line %2d id %2d  %-34s %5d Hz %6d B' % (i, i + 1, s, r, b))
+        if stock_effect:
+            print('EFFECT.IDX/.SND: stock (--stock-effect)')
+        else:
+            size, ext, rep = build_effect(img, wmd, tmp)
+            print('EFFECT.SND: %d / %d B (extended lines: %s)' % (size, EFFECT_SIZE, ext))
+            for i, s, r, b in rep:
+                print('  line %2d id %2d  %-34s %5d Hz %6d B' % (i, i + 1, s, r, b))
         size, rep = build_menu(img, wmd, tmp)
         print('MENUSND.PSB: %d / %d B' % (size, MENU_DATA))
         for i, s, r, b, sb in rep:
@@ -716,6 +720,7 @@ def main(src, dst, wmd=WMD_DIR):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3:
+    args = [a for a in sys.argv[1:] if a != '--stock-effect']
+    if len(args) < 2:
         sys.exit(__doc__)
-    main(*sys.argv[1:4])
+    main(*args[:3], stock_effect='--stock-effect' in sys.argv)
