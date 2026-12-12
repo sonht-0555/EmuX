@@ -155,7 +155,11 @@ async function listGame() {
             return `<rom data-group="${id}"><name>G${String(group.number).padStart(2, '0')}</name><tag>_Games</tag></rom>`
                 + group.files.map(file => renderRom(file, null, null, id)).join('');
         }).join('') : items.map(item => renderRom(item)).join('');
-        const html = (isCbzMode ? `<rom data-action="download-manga"><name>MoeCuu</name><tag>_link</tag></rom>` : `<rom data-link="./src/utils/wsg/klotski.html"><name>Klotski</name><tag>_game</tag></rom><rom data-link="./src/utils/wsg/shikaku.html"><name>Shikaku</name><tag>_game</tag></rom>`) + rows;
+        // các game giải đố gom vào một dòng nhóm Puzzle (cùng cơ chế nhóm G01), bấm vào mới hiện từng game
+        const puzzles = [['Klotski', './src/utils/wsg/klotski.html'], ['Shikaku', './src/utils/wsg/shikaku.html'], ['Xenospore', './src/utils/wsg/xenospore/index.html']];
+        const puzzleRows = `<rom data-group="puzzle-group"><name>Puzzle</name><tag>_Games</tag></rom>`
+            + puzzles.map(([name, link]) => `<rom data-link="${link}" data-member="puzzle-group" hidden><name>${name}</name><tag>_game</tag></rom>`).join('');
+        const html = (isCbzMode ? `<rom data-action="download-manga"><name>MoeCuu</name><tag>_link</tag></rom>` : puzzleRows) + rows;
 
         list.insertAdjacentHTML('beforeend', html);
 

@@ -135,6 +135,15 @@ for p in parts:
   - GBC giữ bộ chỉnh màu GBC LCD của SkyEmu. NDS và Game Boy đen trắng giữ màu gốc.
   - Các bộ màu đã thử và bị loại nằm trong log.
 
+## 5b. Game giải đố trong thư viện (nhóm Puzzle)
+
+- Thư viện (`src/interface/page01.js`, `listGame`) có một dòng nhóm **Puzzle** `_Games` (cùng cơ chế nhóm G01): bấm vào thì hiện Klotski, Shikaku, Xenospore.
+- Klotski, Shikaku: game tự viết trong `src/utils/wsg/` (bảng màu theo Klotski).
+- **Xenospore** (Aviv Levy, itch.io, Godot 3.5, bản HTML5 có threads): `src/utils/wsg/xenospore/`, chơi riêng (người dùng xác nhận EmuX là dự án cá nhân).
+  - `index.html` đã sửa: bỏ script itch, `canvasResizePolicy` 0 + tự đặt cỡ canvas theo số nguyên kiểu EmuX (cạnh hẹp = 320k hoặc 180k, cạnh dài lấp đầy vì game dùng aspect expand). Không dùng `//` trong HTML (build nén một dòng).
+  - `.wasm`/`.pck` (24 MB) ở cache riêng `EmuX_games` trong `sw.js` (lấy cache trước, không xoá khi đổi revision): đổi nội dung thì đổi tên file. Các file nhỏ nằm trong `urlsToCache`.
+  - Mod: màn là `levels/LevelN.tscn` (TileMap, tile_data = vị trí (y<<16 | x), loại ô 0-27, cờ), game quét thư mục nên thêm Level41+ là có. Công cụ và mã dịch ngược ở `~/Downloads/Xenospore_mod` (tools/gdc2gd.py, tools/pck.py, src/). Bước tiếp đã đề xuất: trình tạo màn.
+
 ## 6. Việc đã gác lại (đừng làm lại khi chưa được yêu cầu)
 
 - **N-Gage qua EKA2L1:**

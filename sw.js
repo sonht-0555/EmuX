@@ -1,4 +1,4 @@
-let revision = 'EmuX_9.87';
+let revision = 'EmuX_9.88';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
@@ -30,6 +30,12 @@ var urlsToCache = [
     './src/utils/wsg/shikaku.html',
     './src/utils/wsg/shikaku.js',
     './src/utils/wsg/3x3.ttf',
+    './src/utils/wsg/xenospore/index.html',
+    './src/utils/wsg/xenospore/Xenospore.js',
+    './src/utils/wsg/xenospore/Xenospore.worker.js',
+    './src/utils/wsg/xenospore/Xenospore.audio.worklet.js',
+    './src/utils/wsg/xenospore/Xenospore.png',
+    './src/utils/wsg/xenospore/Xenospore.icon.png',
     './src/core/loader.js',
     './src/core/link.js',
     './src/core/audio.js',
@@ -77,6 +83,10 @@ self.addEventListener('install', function (event) {
 const coreCache = 'EmuX_cores';
 const isCoreUrl = url => /^https:\/\/(cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com)\/sonht-0555\/EmuX[@/]/.test(url);
 const isPinnedCore = url => /cdn\.jsdelivr\.net\/gh\/sonht-0555\/EmuX@[0-9a-f]{40}[/]/.test(url);
+// Dữ liệu nặng của game web (Xenospore .wasm/.pck, 24 MB) để ở cache riêng như core: tải một lần khi chơi lần đầu,
+// không mất khi đổi revision. Đổi nội dung thì đổi tên file.
+const gameCache = 'EmuX_games';
+const isGameData = url => /\/src\/utils\/wsg\/[^?]+\.(wasm|pck)(\?|$)/.test(url);
 function putCore(request, response) {
     const name = request.url.split('/').pop();
     return caches.open(coreCache).then(cache => cache.put(request, response).then(() => cache.keys()).then(keys => {
@@ -98,6 +108,16 @@ self.addEventListener('fetch', function (event) {
         event.respondWith(isPinnedCore(url)
             ? caches.match(event.request, {cacheName: coreCache}).then(response => response || fetchCore(event.request))
             : fetchCore(event.request).catch(() => caches.match(event.request, {cacheName: coreCache}).then(response => response || Response.error())));
+        return;
+    }
+    if (isGameData(url)) {
+        event.respondWith(caches.match(event.request, {cacheName: gameCache}).then(response => response || fetch(event.request).then(res => {
+            if (res.ok) {
+                const copy = res.clone();
+                caches.open(gameCache).then(cache => cache.put(event.request, copy));
+            }
+            return res;
+        })).then(res => addHeaders(res, url)));
         return;
     }
     if (url.match(/\.(zip|bin|pce|img|wasm|png)$/i) || url.match(/(workers\.dev|pico-8\.com|lexaloffle\.com|\/anime4k\/)/)) {
@@ -140,7 +160,7 @@ function addHeaders(response, url) {
     });
 }
 self.addEventListener('activate', function (event) {
-    var cacheAllowlist = [revision, coreCache];
+    var cacheAllowlist = [revision, coreCache, gameCache];
     event.waitUntil(
         Promise.all([
             self.clients.claim(),
