@@ -2,7 +2,7 @@
 <html xmlns='http://www.w3.org/1999/xhtml' lang='' xml:lang=''>
 <head>
 	<meta charset='utf-8' />
-	<meta name='viewport' content='width=device-width, user-scalable=no' />
+	<meta name='viewport' content='width=device-width, user-scalable=no, viewport-fit=cover' />
 	<title>Xenospore</title>
 	<!-- Xenospore by Aviv Levy (avivlevy.itch.io/xenospore), HTML5 build, kept for personal offline play -->
 	<style type='text/css'>
@@ -158,10 +158,26 @@
 		<div id='status-notice' class='godot' style='display: none;'></div>
 	</div>
 
+	<div id='safe' style='position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;'></div>
+	<script type='text/javascript'>
+		(function () {
+			try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+			var AC = window.AudioContext || window.webkitAudioContext, all = [];
+			if (AC) {
+				window.AudioContext = class extends AC { constructor(o) { super(o); all.push(this); } };
+				var wake = function () { all.forEach(function (c) { if (c.state !== 'running') c.resume().catch(function () { }); }); };
+				['touchend', 'pointerup', 'keydown'].forEach(function (t) { addEventListener(t, wake, true); });
+			}
+			window.xenoInsets = function () {
+				var st = getComputedStyle(document.getElementById('safe'));
+				return (parseFloat(st.paddingTop) || 0) + ',' + (parseFloat(st.paddingBottom) || 0) + ',' + innerWidth;
+			};
+		})();
+	</script>
 	<script type='text/javascript' src='Xenospore.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v2.pck","experimentalVK":false,"fileSizes":{"Xenospore_v2.pck":10182689,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v3.pck","experimentalVK":false,"fileSizes":{"Xenospore_v3.pck":10301851,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {

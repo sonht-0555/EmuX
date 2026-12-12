@@ -1,4 +1,4 @@
-let revision = 'EmuX_9.89';
+let revision = 'EmuX_9.91';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
@@ -114,7 +114,10 @@ self.addEventListener('fetch', function (event) {
         event.respondWith(caches.match(event.request, {cacheName: gameCache}).then(response => response || fetch(event.request).then(res => {
             if (res.ok) {
                 const copy = res.clone();
-                caches.open(gameCache).then(cache => cache.put(event.request, copy));
+                // Gói .pck mới (đổi tên v2 → v3…) thì xoá các .pck cũ cùng thư mục.
+                const dir = url.split('?')[0].replace(/[^/]+$/, '');
+                caches.open(gameCache).then(cache => cache.put(event.request, copy).then(() => /\.pck(\?|$)/.test(url) && cache.keys().then(keys =>
+                    Promise.all(keys.filter(key => key.url.split('?')[0].replace(/[^/]+$/, '') === dir && /\.pck(\?|$)/.test(key.url) && key.url.split('?')[0] !== url.split('?')[0]).map(key => cache.delete(key))))));
             }
             return res;
         })).then(res => addHeaders(res, url)));

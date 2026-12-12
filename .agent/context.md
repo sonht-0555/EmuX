@@ -140,9 +140,13 @@ for p in parts:
 - Thư viện (`src/interface/page01.js`, `listGame`) có một dòng nhóm **Puzzle** `_Games` (cùng cơ chế nhóm G01): bấm vào thì hiện Klotski, Shikaku, Xenospore.
 - Klotski, Shikaku: game tự viết trong `src/utils/wsg/` (bảng màu theo Klotski).
 - **Xenospore** (Aviv Levy, itch.io, Godot 3.5, bản HTML5 có threads): `src/utils/wsg/xenospore/`, chơi riêng (người dùng xác nhận EmuX là dự án cá nhân).
-  - Gói đang dùng: `Xenospore_v2.pck` (`mainPack` trong `GODOT_CONFIG`) = gói gốc + `window/size/width` 320→390 (iPhone 13 Pro dọc = đúng ×3, kín ngang) + 40 màn tự sinh Level41-80.
-  - `index.html`: bỏ script itch, `canvasResizePolicy` 0, tự đặt cỡ canvas theo số nguyên kiểu EmuX với nền 390×180 (cạnh hẹp = 390k hoặc 180k, cạnh dài lấp đầy vì game dùng aspect expand). Không dùng `//` trong HTML (build nén một dòng).
-  - `.wasm`/`.pck` ở cache riêng `EmuX_games` trong `sw.js` (lấy cache trước, không xoá khi đổi revision): **đổi nội dung pck thì đổi tên file** (v3...) và sửa `mainPack` + `fileSizes`.
+  - Gói đang dùng: `Xenospore_v3.pck` (`mainPack` trong `GODOT_CONFIG`) = gói gốc + `window/size/width` 320→390 (iPhone 13 Pro dọc = đúng ×3, kín ngang) + 40 màn tự sinh Level41-80 + bản mobile (script .gd thay .gdc qua `.remap`, nguồn ở `~/Downloads/Xenospore_mod/patch`, build bằng `tools/build_mobile.sh`):
+    - Chế độ chạm có sẵn của game (chạm chọn ô → bấm nút hành động) bật cả trên web có màn cảm ứng (`Menu.os_has_touch`).
+    - Màn dọc: HUD, màn thắng, menu ×2 (thanh trên/dưới, tránh tai thỏ qua `xenoInsets()` trong index.html); chọn level là lưới cuộn dọc; nút UIButton kéo >6px thì cuộn, không bấm. Bàn cờ tự chọn tỉ lệ nguyên lớn nhất vừa khoảng giữa (×3…×6). Màn ngang giữ bố cục gốc.
+    - Chữ: font 3x3 của EmuX (thay W95FA) ở cỡ 4 (chữ cao 3px) và 8 (tiêu đề), `use_font_oversampling = false` để vẽ đúng lưới pixel. 3x3 không có `!`/`?` (ra ô vuông), người dùng chấp nhận.
+    - Icon gốc đã xuất ra `~/Downloads/Xenospore_mod/icons/xenospore_icons.png` (+ `.json` toạ độ, ô 40×40, cột thường/hover/pressed); người dùng sẽ vẽ lại, nạp lại bằng cách cắt theo json → `.stex`/png trong pck.
+  - `index.html`: bỏ script itch, `canvasResizePolicy` 0, tự đặt cỡ canvas theo số nguyên kiểu EmuX với nền 390×180 (cạnh hẹp = 390k hoặc 180k, cạnh dài lấp đầy vì game dùng aspect expand), `viewport-fit=cover`, `navigator.audioSession.type = 'playback'` (nút im lặng iPhone không tắt tiếng) và resume AudioContext ở lần chạm. Không dùng `//` trong HTML (build nén một dòng).
+  - `.wasm`/`.pck` ở cache riêng `EmuX_games` trong `sw.js` (lấy cache trước, không xoá khi đổi revision; tải .pck mới thì tự xoá .pck cũ cùng thư mục): **đổi nội dung pck thì đổi tên file** (v3...) và sửa `mainPack` + `fileSizes`.
   - Công cụ mod ở `~/Downloads/Xenospore_mod/tools`: `sim.js` (luật game, đã đối chiếu game thật: màn tự sinh và màn 80 thắng Perfect đúng số lượt dự đoán), `gen.js` (sinh màn, giữ màn bộ giải chứng minh cứu được 100% nhà), `pack_levels.js`, `pck.py`, `gdc2gd.py`. Độ khó = số lượt tối thiểu để cứu hết nhà (màn 41: 4 lượt … màn 80: 10 lượt).
 
 ## 6. Việc đã gác lại (đừng làm lại khi chưa được yêu cầu)
