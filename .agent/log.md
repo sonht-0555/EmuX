@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-13 | ✓ | library  | Xenospore_v11.pck: bỏ chạm 2 lần để phá ô (khó dùng), nút lại hiện Destroy khi chọn ô phá được; dòng level/Turns đổi xám tối 0.2 như chữ 'Select Tiles'. Kiểm: chọn ô → Destroy → bấm → thắng, tự qua Level 2. Menu: 3 icon cách đều 48 px và giữa màn (bỏ cột Gap3 thừa, nút rộng 40), link chân trang đúng hàng 592 như dòng level trong game (lề menu đổi 10→8 cho khớp HUD) | EmuX_6.06
 2026-12-13 | ✓ | build    | Số phiên bản: người dùng tự hạ về 6.x (sw.js 6.60 không phải editor lưu đè như mình tưởng); bản này đặt EmuX_6.04 theo yêu cầu. Đừng tự 'sửa' số phiên bản người dùng đặt | EmuX_6.04
 2026-12-13 | ✓ | library  | Xenospore_v10.pck theo ảnh thiết kế 292×633 của người dùng: icon menu (HUD) + 3 icon menu lấy từ ảnh, số nhà x+5, level/Turns thay chữ nút, mô tả ô x+2, menu nền đen + nút quay về lên góc phải, chọn level header kiểu HUD + lưới 4 cột thẻ "Level N | lượt" (thử list có vạch, lưới chỉ số đều bị chê/đổi), thắng màn tự qua màn. Thử chữ Loading rồi người dùng bỏ; màn tải giữ vòng quay Godot thu nhỏ 1/2 thay thanh loading. So pixel với ảnh thiết kế: chỉ khác bàn cờ/logo động | EmuX_6.04
 2026-12-13 | ✓ | library  | Xenospore_v9.pck: bỏ nền chấm bi (nền sao autoload → cảnh rỗng), dòng level/Turns xuống trên nút hành động, chạm 2 lần phá ô (≤400 ms; headless chậm nên kiểm bằng cửa sổ 5 s → thắng Perfect), ẩn chữ chân trang menu, ẩn thanh loading HTML lúc mở game | EmuX_10.00
