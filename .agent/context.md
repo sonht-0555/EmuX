@@ -140,9 +140,10 @@ for p in parts:
 - Thư viện (`src/interface/page01.js`, `listGame`) có một dòng nhóm **Puzzle** `_Games` (cùng cơ chế nhóm G01): bấm vào thì hiện Klotski, Shikaku, Xenospore.
 - Klotski, Shikaku: game tự viết trong `src/utils/wsg/` (bảng màu theo Klotski).
 - **Xenospore** (Aviv Levy, itch.io, Godot 3.5, bản HTML5 có threads): `src/utils/wsg/xenospore/`, chơi riêng (người dùng xác nhận EmuX là dự án cá nhân).
-  - `index.html` đã sửa: bỏ script itch, `canvasResizePolicy` 0 + tự đặt cỡ canvas theo số nguyên kiểu EmuX (cạnh hẹp = 320k hoặc 180k, cạnh dài lấp đầy vì game dùng aspect expand). Không dùng `//` trong HTML (build nén một dòng).
-  - `.wasm`/`.pck` (24 MB) ở cache riêng `EmuX_games` trong `sw.js` (lấy cache trước, không xoá khi đổi revision): đổi nội dung thì đổi tên file. Các file nhỏ nằm trong `urlsToCache`.
-  - Mod: màn là `levels/LevelN.tscn` (TileMap, tile_data = vị trí (y<<16 | x), loại ô 0-27, cờ), game quét thư mục nên thêm Level41+ là có. Công cụ và mã dịch ngược ở `~/Downloads/Xenospore_mod` (tools/gdc2gd.py, tools/pck.py, src/). Bước tiếp đã đề xuất: trình tạo màn.
+  - Gói đang dùng: `Xenospore_v2.pck` (`mainPack` trong `GODOT_CONFIG`) = gói gốc + `window/size/width` 320→390 (iPhone 13 Pro dọc = đúng ×3, kín ngang) + 40 màn tự sinh Level41-80.
+  - `index.html`: bỏ script itch, `canvasResizePolicy` 0, tự đặt cỡ canvas theo số nguyên kiểu EmuX với nền 390×180 (cạnh hẹp = 390k hoặc 180k, cạnh dài lấp đầy vì game dùng aspect expand). Không dùng `//` trong HTML (build nén một dòng).
+  - `.wasm`/`.pck` ở cache riêng `EmuX_games` trong `sw.js` (lấy cache trước, không xoá khi đổi revision): **đổi nội dung pck thì đổi tên file** (v3...) và sửa `mainPack` + `fileSizes`.
+  - Công cụ mod ở `~/Downloads/Xenospore_mod/tools`: `sim.js` (luật game, đã đối chiếu game thật: màn tự sinh và màn 80 thắng Perfect đúng số lượt dự đoán), `gen.js` (sinh màn, giữ màn bộ giải chứng minh cứu được 100% nhà), `pack_levels.js`, `pck.py`, `gdc2gd.py`. Độ khó = số lượt tối thiểu để cứu hết nhà (màn 41: 4 lượt … màn 80: 10 lượt).
 
 ## 6. Việc đã gác lại (đừng làm lại khi chưa được yêu cầu)
 

@@ -129,10 +129,10 @@
 			function fit() {
 				var r = window.devicePixelRatio || 1;
 				var W = innerWidth * r, Hh = innerHeight * r;
-				var k = Math.floor(innerWidth < innerHeight ? W / 320 : Math.min(W / 320, Hh / 180));
+				var k = Math.floor(innerWidth < innerHeight ? W / 390 : Math.min(W / 390, Hh / 180));
 				k = Math.max(1, k > 6 ? k - (k % 2) : k);
 				var w, h;
-				if (W / 320 < Hh / 180) { w = 320 * k; h = k * Math.floor(Hh / k); }
+				if (W / 390 < Hh / 180) { w = 390 * k; h = k * Math.floor(Hh / k); }
 				else { h = 180 * k; w = k * Math.floor(W / k); }
 				if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 				c.style.width = (w / r) + 'px'; c.style.height = (h / r) + 'px';
@@ -161,7 +161,7 @@
 	<script type='text/javascript' src='Xenospore.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","experimentalVK":false,"fileSizes":{"Xenospore.pck":10149472,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v2.pck","experimentalVK":false,"fileSizes":{"Xenospore_v2.pck":10182689,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {
