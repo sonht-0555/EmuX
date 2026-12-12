@@ -167,6 +167,11 @@
 				window.AudioContext = class extends AC { constructor(o) { super(o); all.push(this); } };
 				var wake = function () { all.forEach(function (c) { if (c.state !== 'running') c.resume().catch(function () { }); }); };
 				['touchend', 'pointerup', 'keydown'].forEach(function (t) { addEventListener(t, wake, true); });
+				var session = function (type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { } };
+				var sleep = function () { all.forEach(function (c) { if (c.state === 'running') c.suspend().catch(function () { }); }); session('ambient'); };
+				document.addEventListener('visibilitychange', function () { if (document.hidden) sleep(); else { session('playback'); wake(); } });
+				addEventListener('pagehide', sleep);
+				addEventListener('blur', function () { if (document.hidden) sleep(); });
 			}
 			window.xenoInsets = function () {
 				var st = getComputedStyle(document.getElementById('safe'));
