@@ -9,6 +9,8 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-13 | ✓ | shader   | Shader Xeno thay Guest (menu CRT/Royale/Xeno): nét sắc theo pixel game, mỗi pixel game 1 hàng tối ở dòng cuối (66% ×3+, 76% ×2), đỏ/xanh dương lệch trái 1 điểm; 'guest' cũ tự đổi 'xeno'. Kiểm bằng WebGPU thật trong Chrome headless (--enable-unsafe-webgpu): ảnh 8×6 ×3 ra đúng vạch và viền xanh lá/tím. Chưa thử trong game EmuX thật | EmuX_6.13
+2026-12-13 | ✓ | library  | Xenospore_v17.pck: nút chơi lại/menu xuống góc dưới trái/phải thay 2 mũi tên chuyển màn (bỏ), nút back theo về góc dưới phải; đo: thân mũi tên back = gạch giữa nút menu (hàng 2376–2379) | EmuX_6.13
 2026-12-13 | ✓ | library  | Xenospore_v16.pck: bỏ số nhà trên header, dòng dưới "LV.05 07/02 - 05/05" (lượt tối thiểu/đã đi - nhà); tiêu đề menu xuống thêm 1 px; Hard Mode trong Settings (mất nhà/quá lượt tối thiểu = thua). Lượt tối thiểu: 60/80 màn (41–80 từ pool sinh màn, khớp file; màn gốc par.js, còn 13,16–19,21,24–27,29,31–40 đang giải, hiện --). Người dùng thấy màn tự sinh không khó hơn: đúng, do bộ sinh lọc theo ngân sách giải | EmuX_6.12
 2026-12-13 | ✓ | library  | Xenospore_v15.pck: chữ 1/1, SELECT LEVEL, SETTINGS, CREDITS xuống 1 px (hàng 172→176 px thật). index.html: vòng quay lúc tải có CRT giả bằng CSS (vạch + viền màu); lần đầu script chạy trước khi có phần tử → lỗi làm mất cả listener resize, đã sửa bằng tìm phần tử lúc cần + DOMContentLoaded | EmuX_6.11
 2026-12-13 | ~ | build    | git push lỗi 'HTTP 400 / unable to rewind rpc post data' khi đẩy pck ~10 MB; đẩy lại bằng `git -c http.postBuffer=524288000 push` thì được (không đổi config) | 1c8407a
