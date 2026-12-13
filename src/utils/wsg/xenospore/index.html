@@ -114,7 +114,9 @@
 			visibility: visible;
 		}
 		#status-progress { display: none !important; }
-		#status-indeterminate { transform: scale(0.5); }
+		#status-indeterminate { transform: scale(0.5); filter: drop-shadow(calc(-2px / var(--dpr, 1)) 0 0 rgba(0, 255, 90, 0.7)) drop-shadow(calc(2px / var(--dpr, 1)) 0 0 rgba(255, 0, 255, 0.7)); }
+		#crt-lines { display: none; position: fixed; inset: 0; pointer-events: none; visibility: visible; }
+		#status-indeterminate[style*='block'] ~ #crt-lines { display: block; }
 	</style>
 <link id='-gd-engine-icon' rel='icon' type='image/png' href='Xenospore.icon.png' />
 <link rel='apple-touch-icon' href='Xenospore.apple-touch-icon.png'/>
@@ -142,7 +144,18 @@
 				c.style.left = Math.floor((innerWidth - w / r) / 2) + 'px';
 				c.style.top = Math.floor((innerHeight - h / r) / 2) + 'px';
 			}
-			fit(); addEventListener('resize', fit);
+			function crt() {
+				var lines = document.getElementById('crt-lines');
+				if (!lines) return;
+				var r = window.devicePixelRatio || 1;
+				var k = Math.floor(innerWidth < innerHeight ? innerWidth * r / 390 : Math.min(innerWidth * r / 390, innerHeight * r / 180));
+				var base = innerWidth < innerHeight ? Math.max(4, k) : Math.max(1, k);
+				var p = base % 2 === 0 ? base / 2 : base;
+				document.documentElement.style.setProperty('--dpr', r);
+				lines.style.background = 'repeating-linear-gradient(to bottom, transparent 0, transparent ' + ((p - 1) / r) + 'px, rgba(0, 0, 0, 0.24) ' + ((p - 1) / r) + 'px, rgba(0, 0, 0, 0.24) ' + (p / r) + 'px)';
+			}
+			fit(); addEventListener('resize', function () { fit(); crt(); });
+			document.addEventListener('DOMContentLoaded', crt);
 		})();
 	</script>
 	<div id='status'>
@@ -157,6 +170,7 @@
 			<div></div>
 			<div></div>
 		</div>
+		<div id='crt-lines'></div>
 		<div id='status-notice' class='godot' style='display: none;'></div>
 	</div>
 
@@ -184,7 +198,7 @@
 	<script type='text/javascript' src='Xenospore.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v14.pck","experimentalVK":false,"fileSizes":{"Xenospore_v14.pck":10304591,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v15.pck","experimentalVK":false,"fileSizes":{"Xenospore_v15.pck":10304591,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {
