@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-13 | ✓ | library  | Xenospore_v14.pck: trên iPhone thật mũi tên back cao hơn icon menu (người dùng ghép ảnh) vì nút back đặt theo 15% chiều cao màn, Chrome giả lập 844 tình cờ khớp. Sửa: nút back cố định đúng ô 20×20 của nút menu HUD + vẽ lại mũi tên theo lưới game (texel 32,32 như icon menu). Đo pixel ở cao 844 và 664: thân mũi tên = gạch giữa. Rà lại cả 5 màn ở cao 844 (tai thỏ) và 664: header, đáy, lưới CRT đều khớp; chỉ icon menu lệch tâm 1 px thật do icon Levels rộng chẵn. Nới vùng bấm: HitPad.gd (has_point) cho chơi lại/menu/back (+8, giữa 2 nút +2) và mũi tên màn (+10), icon menu rộng 44 | EmuX_6.10
 2026-12-13 | ✓ | library  | Xenospore_v13.pck: chữ level/lượt đổi thành "LV.01 Turn.02" (2 chữ số) cả dọc lẫn ngang; người dùng cho đẩy luôn không cần hỏi lần này | EmuX_6.08
 2026-12-13 | ✓ | library  | Xenospore_v12.pck: nút quay về lên 1 px (trùng icon menu HUD), tiêu đề SETTINGS và CREDITS viết hoa lên header ở chỗ số nhà như SELECT LEVEL; đo pixel cả 5 màn thẳng hàng | EmuX_6.07
 2026-12-13 | ✓ | library  | Xenospore_v11.pck: bỏ chạm 2 lần để phá ô (khó dùng), nút lại hiện Destroy khi chọn ô phá được; dòng level/Turns đổi xám tối 0.2 như chữ 'Select Tiles'. Kiểm: chọn ô → Destroy → bấm → thắng, tự qua Level 2. Menu: 3 icon cách đều 48 px và giữa màn (bỏ cột Gap3 thừa, nút rộng 40), link chân trang đúng hàng 592 như dòng level trong game (lề menu đổi 10→8 cho khớp HUD) | EmuX_6.06
