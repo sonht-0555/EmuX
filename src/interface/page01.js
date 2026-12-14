@@ -262,7 +262,7 @@ const optionClick = text => ({
     // shader chỉ có ở bộ vẽ wful, nên chọn shader thì chuyển luôn sang wful; có hiệu lực từ lần mở game sau
     'CRT': () => {local('shader', 'crt'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'crt', 'shader');},
     'Royale': () => {local('shader', 'royale'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'royale', 'shader');},
-    'Xeno': () => {local('shader', 'xeno'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'xeno', 'shader');},
+    'Guest': () => {local('shader', 'guest'); local('render', 'wful'); switch0.textContent = 'wful'; optionStyle('opti', 'guest', 'shader');},
     'Sync': () => {local('core_audio', 'sync'); optionStyle('opti', 'sync', 'audio');},
     'Async': () => {local('core_audio', 'async'); optionStyle('opti', 'async', 'audio');},
     'Mute': () => {setMute(); optionStyle('opti', 'mute', 'audio');},
@@ -293,7 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
         view(libraryMode); verticalSetting(); initStore();
         clearOptionMarks('opti');
         optionStyle('opti', local('core_repo') || 'lated', 'repo');
-        if (local('shader') === 'guest') local('shader', 'xeno');   // Guest đã được thay bằng Xeno
+        if (local('shader') === 'xeno') local('shader', 'crt');   // Xeno đã bỏ
         optionStyle('opti', local('shader') || 'crt', 'shader');
         const audioMode = (local('core_audio') || 'sync');
         optionStyle('opti', audioMode.endsWith('_mute') ? 'mute' : audioMode, 'audio');
