@@ -4,7 +4,7 @@
 	<meta charset='utf-8' />
 	<meta name='viewport' content='width=device-width, user-scalable=no, viewport-fit=cover' />
 	<title>Xenospore</title>
-	<!-- Xenospore by Aviv Levy (avivlevy.itch.io/xenospore), HTML5 build, kept for personal offline play -->
+	<!-- Xenospore by Aviv Levy (avivlevy.itch.io/xenospore), demo 1.2.4 on the Godot 3.6.2 web engine, kept for personal offline play -->
 	<style type='text/css'>
 
 		body {
@@ -131,18 +131,16 @@
 		(function () {
 			var c = document.getElementById('canvas');
 			function fit() {
+				// EmuX demo: canvas in whole game pixels (4 screen px portrait, 3 landscape); Godot sets the matching stretch
 				var r = window.devicePixelRatio || 1;
-				var W = innerWidth * r, Hh = innerHeight * r;
-				var k = Math.floor(innerWidth < innerHeight ? W / 390 : Math.min(W / 390, Hh / 180));
-				k = Math.max(1, k > 6 ? k - (k % 2) : k);
-				var w, h;
-				if (W / 390 < Hh / 180) { w = 390 * k; h = k * Math.floor(Hh / k); }
-				else { h = 180 * k; w = k * Math.floor(W / k); }
+				var W = Math.round(innerWidth * r), Hh = Math.round(innerHeight * r);
+				var k = innerWidth < innerHeight ? 4 : 3;
+				var w = k * Math.floor(W / k), h = k * Math.floor(Hh / k);
 				if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 				c.style.width = (w / r) + 'px'; c.style.height = (h / r) + 'px';
 				c.style.position = 'absolute';
-				c.style.left = Math.floor((innerWidth - w / r) / 2) + 'px';
-				c.style.top = Math.floor((innerHeight - h / r) / 2) + 'px';
+				c.style.left = ((innerWidth - w / r) / 2) + 'px';
+				c.style.top = ((innerHeight - h / r) / 2) + 'px';
 			}
 			function crt() {
 				var lines = document.getElementById('crt-lines');
@@ -195,10 +193,10 @@
 			};
 		})();
 	</script>
-	<script type='text/javascript' src='Xenospore.js'></script>
+	<script type='text/javascript' src='Xenospore36.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore","mainPack":"Xenospore_v20.pck","experimentalVK":false,"fileSizes":{"Xenospore_v20.pck":10342847,"Xenospore.wasm":14068033},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore36","mainPack":"Xenospore_demo_v1.pck","experimentalVK":false,"fileSizes":{"Xenospore_demo_v1.pck":32637877,"Xenospore36.wasm":19495007},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {

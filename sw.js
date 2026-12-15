@@ -1,4 +1,4 @@
-let revision = 'EmuX_6.39';
+let revision = 'EmuX_6.42';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
@@ -31,9 +31,9 @@ var urlsToCache = [
     './src/utils/wsg/shikaku.js',
     './src/utils/wsg/3x3.ttf',
     './src/utils/wsg/xenospore/index.html',
-    './src/utils/wsg/xenospore/Xenospore.js',
-    './src/utils/wsg/xenospore/Xenospore.worker.js',
-    './src/utils/wsg/xenospore/Xenospore.audio.worklet.js',
+    './src/utils/wsg/xenospore/Xenospore36.js',
+    './src/utils/wsg/xenospore/Xenospore36.worker.js',
+    './src/utils/wsg/xenospore/Xenospore36.audio.worklet.js',
     './src/utils/wsg/xenospore/Xenospore.png',
     './src/utils/wsg/xenospore/Xenospore.icon.png',
     './src/core/loader.js',
@@ -114,10 +114,11 @@ self.addEventListener('fetch', function (event) {
         event.respondWith(caches.match(event.request, {cacheName: gameCache}).then(response => response || fetch(event.request).then(res => {
             if (res.ok) {
                 const copy = res.clone();
-                // Gói .pck mới (đổi tên v2 → v3…) thì xoá các .pck cũ cùng thư mục.
+                // Gói .pck hoặc engine .wasm mới (đổi tên v2 → v3…) thì xoá các file cùng đuôi cũ trong cùng thư mục.
                 const dir = url.split('?')[0].replace(/[^/]+$/, '');
-                caches.open(gameCache).then(cache => cache.put(event.request, copy).then(() => /\.pck(\?|$)/.test(url) && cache.keys().then(keys =>
-                    Promise.all(keys.filter(key => key.url.split('?')[0].replace(/[^/]+$/, '') === dir && /\.pck(\?|$)/.test(key.url) && key.url.split('?')[0] !== url.split('?')[0]).map(key => cache.delete(key))))));
+                const ext = (url.split('?')[0].match(/\.(pck|wasm)$/) || [])[1];
+                caches.open(gameCache).then(cache => cache.put(event.request, copy).then(() => ext && cache.keys().then(keys =>
+                    Promise.all(keys.filter(key => key.url.split('?')[0].replace(/[^/]+$/, '') === dir && key.url.split('?')[0].endsWith('.' + ext) && key.url.split('?')[0] !== url.split('?')[0]).map(key => cache.delete(key))))));
             }
             return res;
         })).then(res => addHeaders(res, url)));
