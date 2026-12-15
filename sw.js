@@ -1,4 +1,4 @@
-let revision = 'EmuX_6.48';
+let revision = 'EmuX_6.50';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear

@@ -183,7 +183,48 @@
 				['touchend', 'pointerup', 'keydown'].forEach(function (t) { addEventListener(t, wake, true); });
 				var session = function (type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { } };
 				var sleep = function () { all.forEach(function (c) { if (c.state === 'running') c.suspend().catch(function () { }); }); session('ambient'); };
-				document.addEventListener('visibilitychange', function () { if (document.hidden) sleep(); else { session('playback'); wake(); } });
+				/* Ẩn lâu > 10 s (khoá máy, đổi app) iOS có thể làm context chết: báo 'running' mà đồng hồ đứng. Làm như cycleAudioSession */
+				/* của EmuX (src/core/audio.js): chờ 0,5 s, đảo phiên 'auto' → 'playback', suspend/resume từng context. Context nằm trong */
+				/* Godot nên không dựng lại được; đồng hồ vẫn đứng thì tải lại trang (tiến độ đã lưu). iOS có thể đóng băng trang trước */
+				/* khi kịp báo 'hidden', nên xét cả khung hình cuối của vòng rAF. */
+				var hiddenAt = 0, lastRaf = 0, fixing = false, pending = false;
+				var tick = function () { lastRaf = performance.now(); requestAnimationFrame(tick); };
+				requestAnimationFrame(tick);
+				var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+				var live = function () { return all.filter(function (c) { return c.state !== 'closed'; }); };
+				/* true = mọi context đang chạy và đồng hồ tiến; null = còn context 'suspended' chờ chạm (iOS không cho resume ngoài thao tác) */
+				var ticking = async function () {
+					var cs = live(), before = cs.map(function (c) { return c.currentTime; });
+					await wait(300);
+					var ok = true;
+					for (var i = 0; i < cs.length; i++) {
+						if (cs[i].state === 'suspended') return null;
+						if (cs[i].state !== 'running' || cs[i].currentTime <= before[i]) ok = false;
+					}
+					return ok;
+				};
+				var verdict = function (ok) { if (ok === false) location.reload(); pending = ok === null; };
+				var recover = async function () {
+					if (fixing) return;
+					fixing = true;
+					try {
+						await wait(500);
+						if (document.hidden) return;
+						session('auto');
+						session('playback');
+						for (var c of live()) { await c.suspend().catch(function () { }); await c.resume().catch(function () { }); }
+						if (!document.hidden) verdict(await ticking());
+					} finally { fixing = false; }
+				};
+				/* context còn chờ chạm: chạm kế tiếp resume (wake) rồi kiểm lại đồng hồ */
+				addEventListener('touchend', async function () { if (!pending || fixing) return; pending = false; await wait(100); verdict(await ticking()); }, true);
+				document.addEventListener('visibilitychange', function () {
+					if (document.hidden) { sleep(); hiddenAt = performance.now(); return; }
+					var now = performance.now();
+					if ((hiddenAt && now - hiddenAt > 10000) || (lastRaf && now - lastRaf > 10000)) recover();
+					else { session('playback'); wake(); }
+					hiddenAt = 0;
+				});
 				addEventListener('pagehide', sleep);
 				addEventListener('blur', function () { if (document.hidden) sleep(); });
 			}
