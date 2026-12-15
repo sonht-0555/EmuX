@@ -131,7 +131,7 @@
 		(function () {
 			var c = document.getElementById('canvas');
 			function fit() {
-				// EmuX demo: canvas in whole game pixels (4 screen px portrait, 3 landscape); Godot sets the matching stretch
+				/* Match Godot's integer canvas scale in portrait and landscape. */
 				var r = window.devicePixelRatio || 1;
 				var W = Math.round(innerWidth * r), Hh = Math.round(innerHeight * r);
 				var k = innerWidth < innerHeight ? 4 : 3;
@@ -196,7 +196,7 @@
 	<script type='text/javascript' src='Xenospore36.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore36","mainPack":"Xenospore_demo_v1.pck","experimentalVK":false,"fileSizes":{"Xenospore_demo_v1.pck":32637877,"Xenospore36.wasm":19495007},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore36","mainPack":"Xenospore_demo_v2.pck","experimentalVK":false,"fileSizes":{"Xenospore_demo_v2.pck":32641952,"Xenospore36.wasm":19495007},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {
