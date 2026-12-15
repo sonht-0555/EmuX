@@ -178,11 +178,28 @@
 			try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
 			var AC = window.AudioContext || window.webkitAudioContext, all = [];
 			if (AC) {
-				window.AudioContext = class extends AC { constructor(o) { super(o); all.push(this); } };
-				var wake = function () { all.forEach(function (c) { if (c.state !== 'running') c.resume().catch(function () { }); }); };
+				/* Mở lại sau khi ẩn lâu nghe "độp": iOS bật lại phiên và Godot phát tiếp mẫu cũ trong bộ đệm, tiếng vào đột ngột. */
+				/* Chèn nút gain giữa Godot và loa (Godot nối vào ctx.destination): ẩn thì hạ về 0 rồi mới suspend; resume thì giữ 0, */
+				/* đợi 0,15 s cho bộ đệm cũ trôi hết rồi mới tăng dần lên 1. */
+				window.AudioContext = class extends AC {
+					constructor(o) { super(o); var g = this.createGain(); g.connect(super.destination); this.xenoGain = g; all.push(this); }
+					get destination() { return this.xenoGain || super.destination; }
+				};
+				var fadeOut = function (c) { var p = c.xenoGain.gain; c.xenoQuiet = true; p.cancelScheduledValues(0); p.setTargetAtTime(0, c.currentTime, 0.008); };
+				var fadeIn = function (c) {
+					var p = c.xenoGain.gain;
+					c.xenoQuiet = false;
+					p.cancelScheduledValues(0);
+					p.setValueAtTime(0, c.currentTime);
+					return c.resume().then(function () { p.cancelScheduledValues(0); p.setValueAtTime(0, c.currentTime); p.setTargetAtTime(1, c.currentTime + 0.15, 0.04); }, function () { });
+				};
+				var wake = function () { all.forEach(function (c) { if (c.state !== 'closed' && (c.state !== 'running' || c.xenoQuiet)) fadeIn(c); }); };
 				['touchend', 'pointerup', 'keydown'].forEach(function (t) { addEventListener(t, wake, true); });
 				var session = function (type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { } };
-				var sleep = function () { all.forEach(function (c) { if (c.state === 'running') c.suspend().catch(function () { }); }); session('ambient'); };
+				var sleep = function () {
+					all.forEach(function (c) { if (c.state === 'running') { fadeOut(c); setTimeout(function () { if (document.hidden) c.suspend().catch(function () { }); }, 60); } });
+					session('ambient');
+				};
 				/* Ẩn lâu > 10 s (khoá máy, đổi app) iOS có thể làm context chết: báo 'running' mà đồng hồ đứng. Làm như cycleAudioSession */
 				/* của EmuX (src/core/audio.js): chờ 0,5 s, đảo phiên 'auto' → 'playback', suspend/resume từng context. Context nằm trong */
 				/* Godot nên không dựng lại được; đồng hồ vẫn đứng thì tải lại trang (tiến độ đã lưu). iOS có thể đóng băng trang trước */
@@ -212,7 +229,7 @@
 						if (document.hidden) return;
 						session('auto');
 						session('playback');
-						for (var c of live()) { await c.suspend().catch(function () { }); await c.resume().catch(function () { }); }
+						for (var c of live()) { await c.suspend().catch(function () { }); await fadeIn(c); }
 						if (!document.hidden) verdict(await ticking());
 					} finally { fixing = false; }
 				};
