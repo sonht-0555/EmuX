@@ -130,17 +130,35 @@
 	<script type='text/javascript'>
 		(function () {
 			var c = document.getElementById('canvas');
+			/* Dọc: canvas = nửa độ phân giải màn (2 pixel canvas mỗi pixel game, trình duyệt phóng ×2 pixelated) để Godot */
+			/* chỉ vẽ 1/4 số điểm ảnh; ngang: canvas đủ độ phân giải, 3 điểm mỗi pixel game. Vạch CRT vẽ một lần lên canvas */
+			/* phủ #scan theo từng hàng điểm thật (thay shader CRT trong game, vốn phải chép cả màn mỗi khung hình). */
+			var scan = document.createElement('canvas');
+			scan.id = 'scan';
 			function fit() {
-				/* Match Godot's integer canvas scale in portrait and landscape. */
 				var r = window.devicePixelRatio || 1;
 				var W = Math.round(innerWidth * r), Hh = Math.round(innerHeight * r);
-				var k = innerWidth < innerHeight ? 4 : 3;
+				var portrait = innerWidth < innerHeight;
+				var k = portrait ? 4 : 3, d = portrait ? 2 : 1;
 				var w = k * Math.floor(W / k), h = k * Math.floor(Hh / k);
-				if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-				c.style.width = (w / r) + 'px'; c.style.height = (h / r) + 'px';
-				c.style.position = 'absolute';
-				c.style.left = ((innerWidth - w / r) / 2) + 'px';
-				c.style.top = ((innerHeight - h / r) / 2) + 'px';
+				if (c.width !== w / d || c.height !== h / d) { c.width = w / d; c.height = h / d; }
+				var box = function (e) {
+					e.style.position = 'absolute';
+					e.style.width = (w / r) + 'px'; e.style.height = (h / r) + 'px';
+					e.style.left = ((innerWidth - w / r) / 2) + 'px'; e.style.top = ((innerHeight - h / r) / 2) + 'px';
+				};
+				box(c);
+				/* vạch tối: hàng cuối của mỗi pixel icon (dọc 2 điểm, độ tối 0.76) hoặc mỗi pixel game (ngang 3 điểm, 0.66) */
+				var p = portrait ? 2 : 3, a = portrait ? 0.24 : 0.34;
+				box(scan);
+				scan.style.pointerEvents = 'none';
+				if (scan.width !== w || scan.height !== h || scan.dataset.p != p) {
+					scan.width = w; scan.height = h; scan.dataset.p = p;
+					var g = scan.getContext('2d');
+					g.fillStyle = 'rgba(0,0,0,' + a + ')';
+					for (var y = p - 1; y < h; y += p) g.fillRect(0, y, w, 1);
+				}
+				if (!scan.parentNode && document.body) c.parentNode.insertBefore(scan, c.nextSibling);
 			}
 			function crt() {
 				var lines = document.getElementById('crt-lines');
@@ -153,7 +171,7 @@
 				lines.style.background = 'repeating-linear-gradient(to bottom, transparent 0, transparent ' + ((p - 1) / r) + 'px, rgba(0, 0, 0, 0.24) ' + ((p - 1) / r) + 'px, rgba(0, 0, 0, 0.24) ' + (p / r) + 'px)';
 			}
 			fit(); addEventListener('resize', function () { fit(); crt(); });
-			document.addEventListener('DOMContentLoaded', crt);
+			document.addEventListener('DOMContentLoaded', function () { fit(); crt(); });
 		})();
 	</script>
 	<div id='status'>
@@ -254,7 +272,7 @@
 	<script type='text/javascript' src='Xenospore36.js'></script>
 	<script type='text/javascript'>
 
-		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore36","mainPack":"Xenospore_demo_v10.pck","experimentalVK":false,"fileSizes":{"Xenospore_demo_v10.pck":32646111,"Xenospore36.wasm":19495007},"focusCanvas":true,"gdnativeLibs":[]};
+		const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"executable":"Xenospore36","mainPack":"Xenospore_demo_v11.pck","experimentalVK":false,"fileSizes":{"Xenospore_demo_v11.pck":32645437,"Xenospore36.wasm":19495007},"focusCanvas":true,"gdnativeLibs":[]};
 		var engine = new Engine(GODOT_CONFIG);
 
 		(function() {
