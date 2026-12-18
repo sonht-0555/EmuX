@@ -32,10 +32,17 @@ function env_cb(command, data) {
 // khi build. Mỗi nhánh hỏi GitHub API một lần mỗi phiên (mở lại app là nhận core mới) và nhớ sha vào localStorage.
 // API lỗi (mất mạng, hết 60 lượt/giờ) thì dùng sha đã nhớ: link @sha đó đã nằm trong cache của sw.js nên offline vẫn chạy.
 // Chưa nhớ sha nào thì dùng tên nhánh. jsDelivr lỗi thì tải lại từ GitHub raw. Nhánh test chỉ chứa core đang thử: hệ nào không có thì lấy từ stable.
+// Mạng chập chờn thì API có thể treo rất lâu (không lỗi hẳn) làm màn tải đứng dù core đã nằm trong cache: đã nhớ sha thì chỉ
+// chờ API tối đa 2 giây rồi dùng sha đã nhớ (core lấy từ cache); chưa nhớ sha nào thì vẫn chờ như cũ.
 const coreBranch = () => local('core_repo') || 'stable';
 const coreRefs = {};
 const isSha = sha => /^[0-9a-f]{40}$/.test(sha || '');
-const coreRef = (branch = coreBranch()) => coreRefs[branch] || (coreRefs[branch] = fetch(`https://api.github.com/repos/sonht-0555/EmuX/commits/${branch}`, {headers: {Accept: 'application/vnd.github.sha'}})
+const CORE_REF_TIMEOUT = 2000;
+const coreRef = (branch = coreBranch()) => coreRefs[branch] || (coreRefs[branch] = (() => {
+    const abort = new AbortController();
+    if (isSha(local('core_sha_' + branch))) setTimeout(() => abort.abort(), CORE_REF_TIMEOUT);
+    return fetch(`https://api.github.com/repos/sonht-0555/EmuX/commits/${branch}`, {headers: {Accept: 'application/vnd.github.sha'}, signal: abort.signal});
+})()
     .then(response => response.ok ? response.text() : '').catch(() => '').then(sha => {
         sha = sha.trim();
         if (isSha(sha)) return (local('core_sha_' + branch, sha), sha);
