@@ -85,7 +85,7 @@ Có 3 bộ core, mỗi bộ do một workflow trong `.github/workflows/` build. 
 ## 4. Hộp đen (`src/core/cloud.js`)
 
 - **Nơi lưu:** gửi lên Cloudflare Worker `https://emux-cloud.hoangtuanson91.workers.dev`, mã `emux-blackbox`.
-  - Liệt kê: `GET /list/emux-blackbox`.
+  - Liệt kê: `GET /list/emux-blackbox`. **Bị cắt ở 725 tệp đầu** (mới nhất 20261211), không có phân trang; tệp mới vẫn lên nhưng không liệt kê được, tên phiên có 4 ký tự ngẫu nhiên nên không đoán được. Mã nguồn worker không có trong repo. Người dùng chưa muốn sửa.
   - Đọc: `GET /get/emux-blackbox/<phiên>_NNN.json`.
 - **Mã phiên:** dạng `20261208-081821-ftsb`, **theo giờ UTC**. Người dùng ở UTC+7, nên "15:18" ứng với `0818`.
   - Mở lại app là sang phiên mới. Ghép các phiên liền nhau theo giờ.
@@ -117,6 +117,14 @@ for p in parts:
     d=get('/get/emux-blackbox/'+urllib.parse.quote(p)); rows+=[dict(zip(d['fields'],x)) for x in d['samples']]; events+=d.get('events',[])
 # gom theo phút: (r['time']-rows[0]['time'])//60, bỏ các mẫu frames == 0 (đang pause hoặc app bị ẩn)
 ```
+
+## 4b. Âm thanh khi ẩn trang (`src/core/audio.js`)
+
+- **Đang pause** (màn "double tap to resume", `isRunning = false`): giữ nguyên như cũ, `audioPauseSession` / `audioResumeSession` lo phiên.
+- **Ẩn trang khi game đang chạy** (tắt màn, chuyển app mà chưa pause), làm như trang Xenospore:
+  - `audioHide`: nút `audioFadeNode` (worklet → gain → fade → loa) hạ về 0 (τ 8 ms), 60 ms sau suspend; `sync` thì phiên 'ambient' (ngắt luồng playback, gỡ bảng phát nhạc).
+  - `audioWake` khi hiện lại: bỏ tiếng cũ trong ring buffer, giữ fade 0 tới khi context chạy thật và `checkAudio`/`cycleAudioSession` xong, đợi 0,15 s rồi tăng lên 1 (τ 30 ms). Thực tế im khoảng 0,7 s sau khi mở lại.
+- `writeAudio` vẫn dùng `audioGainNode` riêng cho chặn tiếng lúc mới vào / tua nhanh / tắt tiếng.
 
 ## 5. Shader `src/core/video/wful.js`
 

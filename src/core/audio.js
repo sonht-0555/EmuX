@@ -35,15 +35,19 @@ async function initAudio(avInfoPointer) {
     if (local('core_audio') === 'sync' && !navigator.audioSession) {initAudioOptimizer(audioContext);}
 }
 // ===== connectAudio =====
-// Nạp worklet và nối worklet -> gain -> loa cho một AudioContext; ring buffer (SAB) dùng chung nên dựng lại không mất tiếng đang chờ.
+// Nạp worklet và nối worklet -> gain -> fade -> loa cho một AudioContext; ring buffer (SAB) dùng chung nên dựng lại không mất tiếng đang chờ.
+// gain: writeAudio chặn tiếng lúc mới vào / tua nhanh / tắt tiếng; fade: chỉ dùng khi ẩn trang mà chưa pause (xem audioHide).
+// Context dựng lại trong lúc đang chờ mở tiếng (audioQuiet) thì fade bắt đầu ở 0, audioWake sẽ tăng dần lên.
 async function connectAudio(context) {
     await context.audioWorklet.addModule(URL.createObjectURL(new Blob([workletCode], {type: 'application/javascript'})));
     const node = new AudioWorkletNode(context, 'p', {processorOptions: {sabL, sabR, sabIndices, bufSize: sabBufSize}});
     const gain = context.createGain();
     gain.gain.value = 1;
-    node.connect(gain).connect(context.destination);
+    const fade = context.createGain();
+    fade.gain.value = audioQuiet ? 0 : 1;
+    node.connect(gain).connect(fade).connect(context.destination);
     audioWorkletNode?.disconnect();
-    audioWorkletNode = node; audioGainNode = gain;
+    audioWorkletNode = node; audioGainNode = gain; audioFadeNode = fade;
 }
 // ===== checkAudio =====
 // iOS tắt màn hình lâu có thể làm AudioContext chết hẳn: kẹt ở 'interrupted'/'suspended', hoặc báo 'running' mà đồng hồ
@@ -132,6 +136,37 @@ function updateMediaPosition() {
 // (tiếng mất hoặc trễ). Chờ 0,5 giây cho iOS xong việc, đảo kiểu phiên sang 'auto', đóng context cũ, đặt lại kiểu phiên rồi tạo
 // context mới. Context tạo ngoài thao tác chạm ở 'suspended', lần bấm nút kế tiếp (gamepad.js gọi resume) bật tiếng.
 let audioHiddenAt = 0;
+// ===== audioHide / audioWake =====
+// Tắt màn hay chuyển app mà chưa vào màn pause (game vẫn chạy): làm như trang Xenospore. Ẩn: hạ fade về 0 thật nhanh rồi
+// 60 ms sau mới suspend (dừng giữa chừng sóng âm sẽ nghe "bộp"), 'sync' thì hạ phiên xuống 'ambient' để iOS ngắt hẳn luồng
+// playback và gỡ bảng phát nhạc. Hiện lại: bỏ mẫu cũ còn trong ring buffer (phát tiếp đoạn cụt nghe "teng"), giữ fade ở 0
+// tới khi context chạy lại thật (có thể phải đợi lần chạm kế tiếp), đợi thêm 0,15 s rồi tăng dần lên 1.
+// Đang pause (isRunning = false) thì không làm gì: màn pause tự lo phiên âm thanh như cũ (audioPauseSession / audioResumeSession).
+var audioFadeNode = null, audioQuiet = false, audioWakeToken = 0;
+function audioHide() {
+    if (!audioContext || !audioFadeNode || !isRunning) return;
+    audioQuiet = true; audioWakeToken++;
+    const fade = audioFadeNode.gain, context = audioContext;
+    fade.cancelScheduledValues(0);
+    fade.setTargetAtTime(0, context.currentTime, 0.008);
+    setTimeout(() => {if (document.hidden && context === audioContext) context.suspend().catch(() => { });}, 60);
+    try { if (navigator.audioSession && local('core_audio') === 'sync') navigator.audioSession.type = 'ambient'; } catch (error) { }
+}
+async function audioWake() {
+    if (!audioQuiet || !audioContext) return;
+    const token = ++audioWakeToken;
+    // context đang dừng nên worklet không đọc: dời chỗ đọc tới chỗ ghi = bỏ hết tiếng cũ
+    if (sabViewIndices) {Atomics.store(sabViewIndices, 1, Atomics.load(sabViewIndices, 0)); Atomics.store(sabViewIndices, 2, 0);}
+    audioFadeNode?.gain.cancelScheduledValues(0);
+    audioFadeNode?.gain.setValueAtTime(0, audioContext.currentTime);
+    while (token === audioWakeToken && (document.hidden || audioContext?.state !== 'running' || audioChecking)) await delay(50);
+    if (token !== audioWakeToken || !audioFadeNode) return;
+    const fade = audioFadeNode.gain, now = audioContext.currentTime;
+    fade.cancelScheduledValues(0);
+    fade.setValueAtTime(0, now);
+    fade.setTargetAtTime(1, now + 0.15, 0.03);
+    audioQuiet = false;
+}
 async function cycleAudioSession() {
     if (!audioContext || !audioWorkletNode || audioChecking) return;
     audioChecking = true;
@@ -153,11 +188,15 @@ async function cycleAudioSession() {
     }
 }
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { setupMediaSession(); return audioHiddenAt = performance.now(); }
+    if (document.hidden) { setupMediaSession(); audioHide(); return audioHiddenAt = performance.now(); }
     // ẩn lâu > 10s; iOS có thể đóng băng trang trước khi kịp báo 'hidden', nên xét cả khung hình cuối của vòng lặp game
     const now = performance.now();
-    if ((audioHiddenAt && now - audioHiddenAt > 10000) || (lastRafTime && now - lastRafTime > 10000)) cycleAudioSession();
-    else checkAudio();
+    const long = (audioHiddenAt && now - audioHiddenAt > 10000) || (lastRafTime && now - lastRafTime > 10000);
+    // bị đóng băng trước khi kịp báo 'hidden' thì audioHide chưa chạy: vẫn mở tiếng từ từ
+    if (isRunning && audioFadeNode && !audioQuiet) audioQuiet = true;
+    if (audioQuiet) audioWake();
+    if (long) cycleAudioSession();
+    else { if (audioQuiet) applyAudioSessionType(); checkAudio(); }
     audioHiddenAt = 0;
 });
 window.addEventListener('pageshow', checkAudio);
