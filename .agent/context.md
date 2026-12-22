@@ -118,13 +118,10 @@ for p in parts:
 # gom theo phút: (r['time']-rows[0]['time'])//60, bỏ các mẫu frames == 0 (đang pause hoặc app bị ẩn)
 ```
 
-## 4b. Âm thanh khi ẩn trang (`src/core/audio.js`)
+## 4b. Ẩn trang khi đang chơi, tải core
 
-- **Đang pause** (màn "double tap to resume", `isRunning = false`): giữ nguyên như cũ, `audioPauseSession` / `audioResumeSession` lo phiên.
-- **Ẩn trang khi game đang chạy** (tắt màn, chuyển app mà chưa pause), làm như trang Xenospore:
-  - `audioHide`: nút `audioFadeNode` (worklet → gain → fade → loa) hạ về 0 (τ 8 ms), 60 ms sau suspend; `sync` thì phiên 'ambient' (ngắt luồng playback, gỡ bảng phát nhạc).
-  - `audioWake` khi hiện lại: bỏ tiếng cũ trong ring buffer, giữ fade 0 tới khi context chạy thật và `checkAudio`/`cycleAudioSession` xong, đợi 0,15 s rồi tăng lên 1 (τ 30 ms). Thực tế im khoảng 0,7 s sau khi mở lại.
-- `writeAudio` vẫn dùng `audioGainNode` riêng cho chặn tiếng lúc mới vào / tua nhanh / tắt tiếng.
+- **Ẩn trang / máy đóng băng khi đang chơi** (`src/interface/page02.js` `autoPause`): bật màn pause y như kéo màn hình pause lên (`pauseGame`: lưu state, dừng game, `audioPauseSession`). Kích hoạt khi `visibilitychange` hidden, `pagehide`, và khi trang chạy lại (`pageshow`, `resume`, visible) mà `lastRafTime` đã đứng > 10 s. Bỏ qua khi chưa nạp game xong, đang pause sẵn, PICO-8. Người dùng đã bỏ cách fade/suspend kiểu Xenospore (`1ea5b49`, revert).
+- **Tải core** (`loader.js` + `sw.js`): theo tên nhánh, jsDelivr `@<nhánh>` rồi GitHub raw; **không hỏi GitHub API**. `sw.js` `coreFromCache`: luôn lấy trong cache `EmuX_cores`, mỗi bản gắn header `X-EmuX-Revision`; revision đổi thì lần mở game kế tiếp tải lại một lần, tải lỗi thì dùng bản cũ (offline vẫn chạy). Ba workflow core có lại bước xoá cache jsDelivr của nhánh sau khi build. Hệ quả: core mới build chỉ tới máy khi build EmuX (đổi revision).
 
 ## 5. Shader `src/core/video/wful.js`
 

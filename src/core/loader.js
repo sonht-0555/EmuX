@@ -27,36 +27,19 @@ function env_cb(command, data) {
     return command === 10;
 }
 // ===== CORE_CONFIG =====
-// Core tải qua CDN jsDelivr (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly), theo mã commit của nhánh
-// (@<sha>, nội dung không bao giờ đổi) chứ không theo tên nhánh: jsDelivr theo tên nhánh có thể trả bản cũ tới 12 giờ sau
-// khi build. Mỗi nhánh hỏi GitHub API một lần mỗi phiên (mở lại app là nhận core mới) và nhớ sha vào localStorage.
-// API lỗi (mất mạng, hết 60 lượt/giờ) thì dùng sha đã nhớ: link @sha đó đã nằm trong cache của sw.js nên offline vẫn chạy.
-// Chưa nhớ sha nào thì dùng tên nhánh. jsDelivr lỗi thì tải lại từ GitHub raw. Nhánh test chỉ chứa core đang thử: hệ nào không có thì lấy từ stable.
-// Mạng chập chờn thì API có thể treo rất lâu (không lỗi hẳn) làm màn tải đứng dù core đã nằm trong cache: đã nhớ sha thì chỉ
-// chờ API tối đa 2 giây rồi dùng sha đã nhớ (core lấy từ cache); chưa nhớ sha nào thì vẫn chờ như cũ.
+// Core tải qua CDN jsDelivr theo tên nhánh (nhanh hơn GitHub raw nhiều, có sẵn CORS/CORP cho chế độ cách ly); jsDelivr lỗi thì
+// tải lại từ GitHub raw. Workflow build core xoá cache jsDelivr của nhánh sau mỗi lần build để có bản mới ngay.
+// Không hỏi mạng xem core có mới không: sw.js luôn lấy core trong cache, chỉ tải lại khi revision EmuX đổi (xem sw.js).
+// Nhánh test chỉ chứa core đang thử: hệ nào không có thì lấy từ stable.
 const coreBranch = () => local('core_repo') || 'stable';
-const coreRefs = {};
-const isSha = sha => /^[0-9a-f]{40}$/.test(sha || '');
-const CORE_REF_TIMEOUT = 2000;
-const coreRef = (branch = coreBranch()) => coreRefs[branch] || (coreRefs[branch] = (() => {
-    const abort = new AbortController();
-    if (isSha(local('core_sha_' + branch))) setTimeout(() => abort.abort(), CORE_REF_TIMEOUT);
-    return fetch(`https://api.github.com/repos/sonht-0555/EmuX/commits/${branch}`, {headers: {Accept: 'application/vnd.github.sha'}, signal: abort.signal});
-})()
-    .then(response => response.ok ? response.text() : '').catch(() => '').then(sha => {
-        sha = sha.trim();
-        if (isSha(sha)) return (local('core_sha_' + branch, sha), sha);
-        const saved = local('core_sha_' + branch);
-        return isSha(saved) ? saved : branch;
-    }));
+const getCoreUrl = (name, branch = coreBranch()) => `https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${branch}/${name}`;
 const getCoreFallbackUrl = (name, branch = coreBranch()) => `https://raw.githubusercontent.com/sonht-0555/EmuX/${branch}/${name}`;
-// coreTag: 4 ký tự cuối sha của core đang chạy, hiện cuối dòng trạng thái trong log (tải theo tên nhánh thì là '?')
+// coreTag: hiện cuối dòng trạng thái trong log; tải theo tên nhánh nên chỉ còn chữ cái đầu của nhánh
 var coreTag = '';
 const loadCoreFrom = async (name, branch) => {
-    const ref = await coreRef(branch);
-    let buffer = await fetchCore(`https://cdn.jsdelivr.net/gh/sonht-0555/EmuX@${ref}/${name}`).catch(() => null);
+    let buffer = await fetchCore(getCoreUrl(name, branch)).catch(() => null);
     if (!buffer) buffer = await fetchCore(getCoreFallbackUrl(name, branch)).catch(() => null);
-    if (buffer) coreTag = isSha(ref) ? ref.slice(-4) : '?';
+    if (buffer) coreTag = branch[0];
     return buffer;
 };
 // ===== fetchCore =====

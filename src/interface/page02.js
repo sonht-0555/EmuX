@@ -11,6 +11,18 @@ function setPointerState(pointerId, element) {
     if (element) {activePointers.set(pointerId, element); handleButton(true, element);}
     else activePointers.delete(pointerId);
 }
+// ===== autoPause =====
+// Giống hệt kéo màn hình pause lên (invis.onpointermove), dùng khi trang bị ẩn hoặc bị đóng băng. Chỉ khi đang chơi thật: đã nạp
+// game xong, chưa ở màn pause; PICO-8 không có màn pause này.
+function autoPause() {
+    if (!window.isConfig || !gameName || window.gameLoading || !isRunning || isConfig.id === 'pico8' || !page00.hidden) return;
+    page00.hidden = false;
+    showNotification(" pa", "use.", "", " double tap to resume.");
+    pauseGame();
+}
+function pauseIfFrozen() {
+    if (lastRafTime && performance.now() - lastRafTime > 10000) autoPause();
+}
 // ===== Event Listeners =====
 document.addEventListener("DOMContentLoaded", () => {
     document.onpointerdown = event => setPointerState(event.pointerId, event.target.closest('[data]'));
@@ -63,6 +75,13 @@ document.addEventListener("DOMContentLoaded", () => {
     log.onpointerdown = () => log.style.opacity = log.style.opacity == "1" ? "0" : "1";
     // pointermove bắn liên tục khi ngón tay còn di chuyển: chỉ pause ở lần đầu (màn pause đã hiện thì bỏ qua), tránh lưu state nhiều lần
     invis.onpointermove = () => {if (isConfig.id === 'pico8' || !page00.hidden) return; page00.hidden = false; showNotification(" pa", "use.", "", " double tap to resume."); pauseGame();};
+    // Tắt màn / chuyển app / máy đóng băng trang khi đang chơi: bật màn pause y như kéo màn hình pause lên (lưu state, dừng game,
+    // dừng tiếng, phiên 'ambient'); chạm 2 lần để chơi tiếp như thường. iOS có thể đóng băng trang trước khi kịp báo 'hidden':
+    // khi trang chạy lại mà vòng lặp game đã đứng > 10 giây (lastRafTime, audio.js) thì cũng pause.
+    document.addEventListener('visibilitychange', () => document.hidden ? autoPause() : pauseIfFrozen());
+    addEventListener('pagehide', () => autoPause());
+    addEventListener('pageshow', () => pauseIfFrozen());
+    document.addEventListener('resume', () => pauseIfFrozen());
     // màn pause: chạm 2 lần để chơi tiếp, giữ 1 giây để gameBack (khởi động lại sạch rồi vào lại game, main.js)
     page00.onpointerdown = () => {
         // đang tải game thì không 'chơi tiếp' (core chưa nạp game, chạy vòng lặp lúc này làm đứng); giữ 1 giây để gameBack vẫn dùng được khi kẹt
