@@ -121,7 +121,7 @@ for p in parts:
 ## 4b. Ẩn trang khi đang chơi, tải core
 
 - **Ẩn trang / máy đóng băng khi đang chơi** (`src/interface/page02.js` `autoPause`): bật màn pause y như kéo màn hình pause lên (`pauseGame`: lưu state, dừng game, `audioPauseSession`). Kích hoạt khi `visibilitychange` hidden, `pagehide`, và khi trang chạy lại (`pageshow`, `resume`, visible) mà `lastRafTime` đã đứng > 10 s. Bỏ qua khi chưa nạp game xong, đang pause sẵn, PICO-8. Người dùng đã bỏ cách fade/suspend kiểu Xenospore (`1ea5b49`, revert).
-- **Tải core** (`loader.js` + `sw.js`): theo tên nhánh, jsDelivr `@<nhánh>` rồi GitHub raw; **không hỏi GitHub API**. `sw.js` `coreFromCache`: luôn lấy trong cache `EmuX_cores`, mỗi bản gắn header `X-EmuX-Revision`; revision đổi thì lần mở game kế tiếp tải lại một lần, tải lỗi thì dùng bản cũ (offline vẫn chạy). Ba workflow core có lại bước xoá cache jsDelivr của nhánh sau khi build. Hệ quả: core mới build chỉ tới máy khi build EmuX (đổi revision).
+- **Tải core** (`loader.js` + `sw.js`): theo tên nhánh, jsDelivr `@<nhánh>` rồi GitHub raw; **không hỏi GitHub API**. `sw.js` `coreFromCache`: luôn lấy trong cache `EmuX_cores`, mỗi bản gắn header `X-EmuX-Revision`; revision đổi thì lần mở game kế tiếp tải lại một lần, tải lỗi thì dùng bản cũ (offline vẫn chạy). 404 (core không có ở nhánh test) cũng được lưu theo revision, để Test về stable không phải hỏi mạng. Ba workflow core có lại bước xoá cache jsDelivr của nhánh sau khi build. Hệ quả: core mới build chỉ tới máy khi build EmuX (đổi revision).
 
 ## 5. Shader `src/core/video/wful.js`
 

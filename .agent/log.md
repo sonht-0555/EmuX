@@ -9,6 +9,7 @@ Ký hiệu: `✓` xong · `✗` thất bại hoặc bỏ · `~` gác lại, có 
 Mẫu: `ngày | ký hiệu | mảng | việc gì, kết quả, lý do, đầu mối | commit/tag`
 
 ```
+2026-12-22 | ✓ | loading  | Để Test mà game GBA vẫn đứng 3–4 s ở gạch 1: nhánh test chỉ có ps1.zip, 404 không được cache nên mỗi lần mở đều hỏi jsDelivr @test rồi GitHub raw (2 lượt mạng) mới về stable. sw.js coreFromCache lưu cả 404 theo revision. Test CDP với @test: lần đầu 965 ms, mở lại 5 ms. Chưa thử iPhone | EmuX_6.71
 2026-12-22 | ✓ | zw       | zw.html (sửa save, trang riêng, không qua SW): bỏ chặn theo phiên bản game (trước chỉ cho 4.4.5/4.4.6/4.4.7). Phiên bản lạ thì dò mọi dazwint/*.sav trong archive để khớp profile; dòng ghi chú đổi thành 'đã thử với 4.4.5–4.4.7'. Chép sang docs/zw.html, không build, không bump SW. Chỉ kiểm cú pháp, chưa thử với save thật | 
 2026-12-22 | ✓ | loading  | Người dùng: mỗi lần vào game lại hỏi core mới nên mạng chậm là lâu → quay về logic cũ: loader.js tải jsDelivr @<nhánh> (bỏ hỏi api.github.com, bỏ timeout 2 s của 9f57da6), sw.js coreFromCache luôn lấy cache EmuX_cores, chỉ tải lại khi revision đổi (header X-EmuX-Revision), tải lỗi dùng bản cũ; xoá các core @sha cũ khi activate; 3 workflow core thêm lại bước purge jsDelivr. Test CDP trên docs: lần đầu 891 ms tải, mở lại 2 ms cache, đổi revision → tải lại 1 lần rồi cache | EmuX_6.70
 2026-12-22 | ✗ | audio    | Bỏ cách fade/suspend kiểu Xenospore khi ẩn trang (1ea5b49): người dùng thấy không ổn; audio.js về như 7fb0777 | EmuX_6.70

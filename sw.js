@@ -1,4 +1,4 @@
-let revision = 'EmuX_6.70';
+let revision = 'EmuX_6.71';
 // git add . && git commit --amend --no-edit && git push -f && clear
 // git reset --hard b4e3b92 && git push -f && clear
 // git add .github/workflows/build-pico.yml && git commit --amend --no-edit && git push -f && clear
@@ -78,7 +78,7 @@ self.addEventListener('install', function (event) {
 });
 // Core (.zip từ jsDelivr/GitHub raw, theo tên nhánh) để ở cache riêng 'EmuX_cores': luôn lấy trong cache, không hỏi mạng xem có
 // bản mới không. Mỗi bản lưu kèm revision lúc tải (header X-EmuX-Revision); revision EmuX đổi (build mới) thì lần mở game kế
-// tiếp tải lại core một lần. Tải lại lỗi (mất mạng) thì vẫn dùng bản cũ trong cache nên offline vẫn chạy. Chỉ cache phản hồi ok.
+// tiếp tải lại core một lần. Tải lại lỗi (mất mạng) thì vẫn dùng bản cũ trong cache nên offline vẫn chạy. Lưu cả 404 (core không có ở nhánh test), lỗi khác không lưu.
 const coreCache = 'EmuX_cores';
 const isCoreUrl = url => /^https:\/\/(cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com)\/sonht-0555\/EmuX[@/]/.test(url);
 const isPinnedCore = url => /cdn\.jsdelivr\.net\/gh\/sonht-0555\/EmuX@[0-9a-f]{40}[/]/.test(url);
@@ -86,6 +86,12 @@ function coreFromCache(request) {
     return caches.open(coreCache).then(cache => cache.match(request).then(cached => {
         if (cached && cached.headers.get('X-EmuX-Revision') === revision) return cached;
         return fetch(request).then(res => {
+            // Nhánh test chỉ có vài core: 404 cũng lưu theo revision, để lần sau không phải hỏi mạng rồi mới về stable
+            if (res.status === 404) {
+                const headers = new Headers({'X-EmuX-Revision': revision});
+                cache.put(request, new Response(null, {status: 404, headers}));
+                return new Response(null, {status: 404, headers});
+            }
             if (!res.ok) return cached || res;
             return res.blob().then(blob => {
                 const headers = new Headers(res.headers);
